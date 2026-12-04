@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../models/product.dart';
+import '../providers/cart_provider.dart';
 import '../theme/app_colors.dart';
+import '../widgets/favorite_button.dart';
 import '../widgets/product_image_carousel.dart';
 
 class ProductDetailsScreen extends StatefulWidget {
@@ -15,14 +18,11 @@ class ProductDetailsScreen extends StatefulWidget {
 
 class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
   String _selectedGrind = 'Whole beans';
-
   int _quantity = 1;
 
   static const grinds = ['Whole beans', 'Coarse', 'Medium', 'Fine'];
 
   Product get product => widget.product;
-
-  int get totalPrice => product.price * _quantity;
 
   String _formatPrice(int price) {
     final formatted = price.toString().replaceAllMapped(
@@ -33,26 +33,70 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
     return '$formatted ₸';
   }
 
-  void _increaseQuantity() {
-    if (_quantity >= product.stock) return;
+  int _remainingStock(CartProvider cart) {
+    final remaining = product.stock - cart.quantityForProduct(product);
 
-    setState(() {
-      _quantity++;
-    });
+    return remaining > 0 ? remaining : 0;
   }
 
-  void _decreaseQuantity() {
-    if (_quantity <= 1) return;
+  int _effectiveQuantity(CartProvider cart) {
+    final remaining = _remainingStock(cart);
 
-    setState(() {
-      _quantity--;
-    });
+    if (remaining <= 0 || !product.isAvailable) {
+      return 0;
+    }
+
+    return _quantity.clamp(1, remaining).toInt();
+  }
+
+  void _addToCart() {
+    final cart = context.read<CartProvider>();
+    final quantity = _effectiveQuantity(cart);
+
+    if (!cart.isLoaded || quantity <= 0) {
+      return;
+    }
+
+    final added = cart.addToCart(
+      product: product,
+      grind: _selectedGrind,
+      quantity: quantity,
+    );
+
+    if (added) {
+      setState(() {
+        _quantity = _remainingStock(cart) > 0 ? 1 : 0;
+      });
+    }
+
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          added
+              ? '${product.name} added to your cart'
+              : 'Not enough stock available',
+        ),
+        behavior: SnackBarBehavior.floating,
+        duration: const Duration(seconds: 2),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
+    final cart = context.watch<CartProvider>();
+
+    final remainingStock = _remainingStock(cart);
+    final effectiveQuantity = _effectiveQuantity(cart);
+
+    final canAdd =
+        cart.isLoaded && product.isAvailable && effectiveQuantity > 0;
+
+    final totalPrice = product.price * effectiveQuantity;
 
     return Scaffold(
       appBar: AppBar(
@@ -60,6 +104,12 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
           'Coffee details',
           style: TextStyle(fontWeight: FontWeight.w800),
         ),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 12),
+            child: FavoriteButton(product: product),
+          ),
+        ],
       ),
 
       body: Center(
@@ -98,20 +148,21 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                     height: 34,
                     fit: BoxFit.contain,
                   ),
+
                   const SizedBox(width: 8),
+
                   Expanded(
-                    child: Text(
-                      '${product.roast} roast'
-                      ' · ${product.weight} g',
-                      style: theme.textTheme.bodyMedium,
-                    ),
+                    child: Text('${product.roast} roast · ${product.weight} g'),
                   ),
+
                   const Icon(
                     Icons.star_rounded,
                     color: AppColors.honey,
                     size: 23,
                   ),
+
                   const SizedBox(width: 4),
+
                   Text(
                     product.rating.toStringAsFixed(1),
                     style: const TextStyle(fontWeight: FontWeight.w700),
@@ -132,10 +183,14 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
               const SizedBox(height: 8),
 
               Text(
-                product.isAvailable ? 'In stock' : 'Currently sold out',
+                !product.isAvailable
+                    ? 'Currently sold out'
+                    : remainingStock <= 0
+                    ? 'Available stock already in your cart'
+                    : 'In stock',
                 style: TextStyle(
                   fontWeight: FontWeight.w600,
-                  color: product.isAvailable
+                  color: product.isAvailable && remainingStock > 0
                       ? isDark
                             ? const Color(0xFFA5D6A7)
                             : AppColors.success
@@ -234,13 +289,20 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                       children: [
                         IconButton(
                           tooltip: 'Decrease quantity',
-                          onPressed: _quantity > 1 ? _decreaseQuantity : null,
+                          onPressed: effectiveQuantity > 1
+                              ? () {
+                                  setState(() {
+                                    _quantity = effectiveQuantity - 1;
+                                  });
+                                }
+                              : null,
                           icon: const Icon(Icons.remove_rounded),
                         ),
+
                         SizedBox(
                           width: 28,
                           child: Text(
-                            '$_quantity',
+                            '$effectiveQuantity',
                             textAlign: TextAlign.center,
                             style: const TextStyle(
                               fontSize: 17,
@@ -248,10 +310,17 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                             ),
                           ),
                         ),
+
                         IconButton(
                           tooltip: 'Increase quantity',
-                          onPressed: _quantity < product.stock
-                              ? _increaseQuantity
+                          onPressed:
+                              product.isAvailable &&
+                                  effectiveQuantity < remainingStock
+                              ? () {
+                                  setState(() {
+                                    _quantity = effectiveQuantity + 1;
+                                  });
+                                }
                               : null,
                           icon: const Icon(Icons.add_rounded),
                         ),
@@ -277,7 +346,9 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                       height: 82,
                       fit: BoxFit.contain,
                     ),
+
                     const SizedBox(width: 14),
+
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -288,10 +359,12 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                               fontWeight: FontWeight.w900,
                             ),
                           ),
+
                           const SizedBox(height: 6),
+
                           Text(
-                            'Collect the ${product.name} '
-                            'stamp with a completed purchase.',
+                            'Collect the ${product.name} stamp '
+                            'with a completed purchase.',
                             style: theme.textTheme.bodySmall?.copyWith(
                               height: 1.4,
                             ),
@@ -309,8 +382,9 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
 
       bottomNavigationBar: SafeArea(
         top: false,
+        bottom: false,
         child: Container(
-          padding: const EdgeInsets.fromLTRB(20, 14, 20, 14),
+          padding: const EdgeInsets.fromLTRB(18, 14, 18, 14),
           decoration: BoxDecoration(
             color: theme.colorScheme.surface,
             border: Border(top: BorderSide(color: theme.colorScheme.outline)),
@@ -327,9 +401,11 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text('Total price', style: theme.textTheme.bodySmall),
+
                         const SizedBox(height: 3),
+
                         Text(
-                          _formatPrice(product.isAvailable ? totalPrice : 0),
+                          _formatPrice(totalPrice),
                           style: theme.textTheme.titleLarge?.copyWith(
                             fontWeight: FontWeight.w900,
                             color: theme.colorScheme.primary,
@@ -338,11 +414,21 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                       ],
                     ),
                   ),
-                  Text(
-                    product.isAvailable
-                        ? '$_quantity × ${product.weight} g'
-                        : 'Unavailable',
-                    style: theme.textTheme.bodyMedium,
+
+                  const SizedBox(width: 10),
+
+                  FilledButton.icon(
+                    onPressed: canAdd ? _addToCart : null,
+                    icon: const Icon(Icons.shopping_bag_outlined, size: 20),
+                    label: const Text('Add to cart'),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.honey,
+                      foregroundColor: AppColors.plum,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 15,
+                      ),
+                    ),
                   ),
                 ],
               ),
@@ -383,7 +469,6 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
   Widget _grindOption(BuildContext context, String grind) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-
     final selected = _selectedGrind == grind;
 
     return Semantics(
@@ -427,7 +512,9 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                       ? theme.colorScheme.primary
                       : theme.colorScheme.onSurfaceVariant,
                 ),
+
                 const SizedBox(width: 8),
+
                 Expanded(
                   child: Text(
                     grind,

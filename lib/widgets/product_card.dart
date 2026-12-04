@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models/product.dart';
 import '../theme/app_colors.dart';
+import 'favorite_button.dart';
 
 class ProductCard extends StatelessWidget {
   final Product product;
@@ -26,7 +27,6 @@ class ProductCard extends StatelessWidget {
               Expanded(
                 child: Container(
                   width: double.infinity,
-                  padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
                     color: isDark ? AppColors.darkBackground : AppColors.cream,
                     borderRadius: BorderRadius.circular(16),
@@ -35,7 +35,7 @@ class ProductCard extends StatelessWidget {
                     children: [
                       Positioned.fill(
                         child: Padding(
-                          padding: const EdgeInsets.all(8),
+                          padding: const EdgeInsets.all(5),
                           child: Image.asset(
                             product.imageFront,
                             fit: BoxFit.contain,
@@ -48,15 +48,17 @@ class ProductCard extends StatelessWidget {
                           ),
                         ),
                       ),
+                      Positioned(
+                        top: 4,
+                        right: 4,
+                        child: FavoriteButton(product: product),
+                      ),
                       if (!product.isAvailable)
                         Positioned(
-                          top: 0,
-                          left: 0,
+                          top: 5,
+                          left: 5,
                           child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 5,
-                            ),
+                            padding: const EdgeInsets.all(6),
                             decoration: BoxDecoration(
                               color: AppColors.coral,
                               borderRadius: BorderRadius.circular(8),
@@ -76,7 +78,6 @@ class ProductCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 12),
-
               SizedBox(
                 height: 42,
                 child: Text(
@@ -90,7 +91,6 @@ class ProductCard extends StatelessWidget {
                   ),
                 ),
               ),
-
               Row(
                 children: [
                   Image.asset(
@@ -112,9 +112,7 @@ class ProductCard extends StatelessWidget {
                   ),
                 ],
               ),
-
               const SizedBox(height: 5),
-
               SizedBox(
                 height: 32,
                 child: Text(
@@ -127,9 +125,7 @@ class ProductCard extends StatelessWidget {
                   ),
                 ),
               ),
-
               const SizedBox(height: 8),
-
               Row(
                 children: [
                   Expanded(

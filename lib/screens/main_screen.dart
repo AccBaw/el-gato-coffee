@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
+import '../providers/cart_provider.dart';
 import '../widgets/app_header.dart';
 import 'home_screen.dart';
 import 'favorites_screen.dart';
@@ -16,8 +18,29 @@ class MainScreen extends StatefulWidget {
 class _MainScreenState extends State<MainScreen> {
   int _selectedIndex = 0;
 
+  final _navigatorKeys = List.generate(
+    4,
+    (_) => GlobalKey<NavigatorState>(),
+  );
+
+  final _hasDetails = List.filled(4, false);
+
   void _selectTab(int index) {
+    // Reset the tab we are leaving.
+    _navigatorKeys[_selectedIndex].currentState?.popUntil(
+      (route) => route.isFirst,
+    );
+
+    // Reset the destination tab.
+    if (index != _selectedIndex) {
+      _navigatorKeys[index].currentState?.popUntil(
+        (route) => route.isFirst,
+      );
+    }
+
     setState(() {
+      _hasDetails[_selectedIndex] = false;
+      _hasDetails[index] = false;
       _selectedIndex = index;
     });
   }
@@ -26,8 +49,49 @@ class _MainScreenState extends State<MainScreen> {
     _selectTab(0);
   }
 
+  void _updateNavigation(int index, bool hasDetails) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _hasDetails[index] == hasDetails) {
+        return;
+      }
+
+      setState(() {
+        _hasDetails[index] = hasDetails;
+      });
+    });
+  }
+
+  Widget _buildNavigator(int index, Widget screen) {
+    return Navigator(
+      key: _navigatorKeys[index],
+      observers: [
+        _TabNavigatorObserver(
+          onChanged: (hasDetails) {
+            _updateNavigation(index, hasDetails);
+          },
+        ),
+      ],
+      onGenerateRoute: (settings) {
+        return MaterialPageRoute<void>(
+          settings: settings,
+          builder: (_) => screen,
+        );
+      },
+    );
+  }
+
+  Widget _cartIcon(IconData icon, int count) {
+    return Badge(
+      isLabelVisible: count > 0,
+      label: Text(count > 99 ? '99+' : '$count'),
+      child: Icon(icon),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final cart = context.watch<CartProvider>();
+
     final screens = [
       const HomeScreen(),
       FavoritesScreen(onExplore: _goHome),
@@ -36,41 +100,83 @@ class _MainScreenState extends State<MainScreen> {
     ];
 
     return Scaffold(
-      appBar: const AppHeader(),
+      appBar: _hasDetails[_selectedIndex]
+          ? null
+          : const AppHeader(),
 
       body: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1100),
-          child: IndexedStack(index: _selectedIndex, children: screens),
+          constraints: const BoxConstraints(
+            maxWidth: 1100,
+          ),
+          child: IndexedStack(
+            index: _selectedIndex,
+            children: [
+              for (int i = 0; i < screens.length; i++)
+                _buildNavigator(i, screens[i]),
+            ],
+          ),
         ),
       ),
 
       bottomNavigationBar: NavigationBar(
         selectedIndex: _selectedIndex,
         onDestinationSelected: _selectTab,
-        destinations: const [
-          NavigationDestination(
+        destinations: [
+          const NavigationDestination(
             icon: Icon(Icons.home_outlined),
             selectedIcon: Icon(Icons.home_rounded),
             label: 'Home',
           ),
-          NavigationDestination(
+          const NavigationDestination(
             icon: Icon(Icons.favorite_border_rounded),
             selectedIcon: Icon(Icons.favorite_rounded),
             label: 'Favorites',
           ),
           NavigationDestination(
-            icon: Icon(Icons.shopping_bag_outlined),
-            selectedIcon: Icon(Icons.shopping_bag_rounded),
+            icon: _cartIcon(
+              Icons.shopping_bag_outlined,
+              cart.itemCount,
+            ),
+            selectedIcon: _cartIcon(
+              Icons.shopping_bag_rounded,
+              cart.itemCount,
+            ),
             label: 'Cart',
           ),
-          NavigationDestination(
+          const NavigationDestination(
             icon: Icon(Icons.person_outline_rounded),
             selectedIcon: Icon(Icons.person_rounded),
             label: 'Profile',
           ),
         ],
       ),
+    );
+  }
+}
+
+class _TabNavigatorObserver extends NavigatorObserver {
+  final ValueChanged<bool> onChanged;
+
+  _TabNavigatorObserver({
+    required this.onChanged,
+  });
+
+  @override
+  void didPush(
+    Route<dynamic> route,
+    Route<dynamic>? previousRoute,
+  ) {
+    onChanged(!route.isFirst);
+  }
+
+  @override
+  void didPop(
+    Route<dynamic> route,
+    Route<dynamic>? previousRoute,
+  ) {
+    onChanged(
+      previousRoute != null && !previousRoute.isFirst,
     );
   }
 }
