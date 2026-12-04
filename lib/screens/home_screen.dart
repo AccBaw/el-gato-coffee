@@ -2,166 +2,226 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/product_provider.dart';
-import '../theme/app_colors.dart';
+import '../widgets/product_card.dart';
+import '../widgets/roast_filter.dart';
+import '../widgets/empty_state.dart';
+import 'product_details_screen.dart';
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  late final TextEditingController _searchController;
+
+  @override
+  void initState() {
+    super.initState();
+
+    _searchController = TextEditingController(
+      text: context.read<ProductProvider>().searchQuery,
+    );
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  void _clearFilters() {
+    _searchController.clear();
+
+    context.read<ProductProvider>().clearFilters();
+
+    FocusScope.of(context).unfocus();
+  }
 
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<ProductProvider>();
     final theme = Theme.of(context);
 
+    final products = provider.filteredProducts;
+
     return RefreshIndicator(
       onRefresh: provider.loadProducts,
-      child: ListView(
+      child: CustomScrollView(
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(18, 8, 18, 24),
-        children: [
-          Text(
-            'Your next coffee adventure',
-            style: theme.textTheme.headlineSmall?.copyWith(
-              fontWeight: FontWeight.w900,
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            'Good coffee. Curious cats. New destinations.',
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-          ),
-          const SizedBox(height: 18),
-
-          ClipRRect(
-            borderRadius: BorderRadius.circular(24),
-            child: Image.asset(
-              'assets/images/banners/el_gato_banner.png',
-              width: double.infinity,
-              fit: BoxFit.fitWidth,
-            ),
-          ),
-
-          const SizedBox(height: 24),
-
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  'Explore our coffees',
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w900,
+        slivers: [
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(18, 8, 18, 0),
+            sliver: SliverToBoxAdapter(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(22),
+                    child: Image.asset(
+                      'assets/images/banners/el_gato_banner.png',
+                      width: double.infinity,
+                      fit: BoxFit.fitWidth,
+                    ),
                   ),
-                ),
-              ),
-              Text(
-                '${provider.products.length} coffees',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ],
-          ),
 
-          const SizedBox(height: 16),
+                  const SizedBox(height: 20),
+
+                  TextField(
+                    controller: _searchController,
+                    onChanged: provider.setSearchQuery,
+                    textInputAction: TextInputAction.search,
+                    decoration: InputDecoration(
+                      hintText: 'Search coffee...',
+                      prefixIcon: const Icon(Icons.search_rounded),
+                      suffixIcon: provider.searchQuery.isNotEmpty
+                          ? IconButton(
+                              tooltip: 'Clear search',
+                              onPressed: () {
+                                _searchController.clear();
+
+                                provider.setSearchQuery('');
+                              },
+                              icon: const Icon(Icons.close_rounded),
+                            )
+                          : null,
+                    ),
+                  ),
+
+                  const SizedBox(height: 20),
+
+                  Text(
+                    'Roast level',
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+
+                  const SizedBox(height: 10),
+
+                  RoastFilter(
+                    selectedRoast: provider.selectedRoast,
+                    onChanged: provider.setRoast,
+                  ),
+
+                  const SizedBox(height: 24),
+
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Explore our coffees',
+                          style: theme.textTheme.titleLarge?.copyWith(
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                      ),
+                      if (!provider.isLoading)
+                        Text(
+                          '${products.length} coffees',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                    ],
+                  ),
+
+                  if (provider.selectedRoast != 'All' ||
+                      provider.searchQuery.isNotEmpty)
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton.icon(
+                        onPressed: _clearFilters,
+                        icon: const Icon(
+                          Icons.filter_alt_off_outlined,
+                          size: 17,
+                        ),
+                        label: const Text('Clear filters'),
+                      ),
+                    ),
+
+                  const SizedBox(height: 14),
+                ],
+              ),
+            ),
+          ),
 
           if (provider.isLoading)
-            const Padding(
-              padding: EdgeInsets.all(40),
-              child: Center(child: CircularProgressIndicator()),
+            const SliverToBoxAdapter(
+              child: Padding(
+                padding: EdgeInsets.all(50),
+                child: Center(child: CircularProgressIndicator()),
+              ),
             )
           else if (provider.error != null)
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  children: [
-                    const Icon(
-                      Icons.cloud_off_rounded,
-                      size: 42,
-                      color: AppColors.coral,
-                    ),
-                    const SizedBox(height: 12),
-                    const Text('Unable to load coffees'),
-                    const SizedBox(height: 8),
-                    Text(provider.error!, textAlign: TextAlign.center),
-                    const SizedBox(height: 16),
-                    FilledButton(
-                      onPressed: provider.loadProducts,
-                      child: const Text('Try again'),
-                    ),
-                  ],
-                ),
+            SliverToBoxAdapter(
+              child: EmptyState(
+                icon: Icons.cloud_off_rounded,
+                title: 'Unable to load coffees',
+                description: 'Check your internet connection and try again.',
+                buttonText: 'Try again',
+                onPressed: () {
+                  provider.loadProducts();
+                },
+              ),
+            )
+          else if (products.isEmpty)
+            SliverToBoxAdapter(
+              child: EmptyState(
+                icon: Icons.search_off_rounded,
+                title: 'No coffees found',
+                description: 'Try another search or select a different roast.',
+                buttonText: 'Clear filters',
+                onPressed: _clearFilters,
               ),
             )
           else
-            LayoutBuilder(
-              builder: (context, constraints) {
-                final columns = constraints.maxWidth >= 900
-                    ? 4
-                    : constraints.maxWidth >= 600
-                    ? 3
-                    : 2;
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(18, 0, 18, 24),
+              sliver: SliverLayoutBuilder(
+                builder: (context, constraints) {
+                  final width = constraints.crossAxisExtent;
 
-                return GridView.builder(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  itemCount: provider.products.length,
-                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: columns,
-                    crossAxisSpacing: 14,
-                    mainAxisSpacing: 14,
-                    mainAxisExtent: 270,
-                  ),
-                  itemBuilder: (context, index) {
-                    final product = provider.products[index];
+                  final columns = width >= 900
+                      ? 4
+                      : width >= 600
+                      ? 3
+                      : width < 290
+                      ? 1
+                      : 2;
 
-                    return Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(12),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(
-                              child: Center(
-                                child: Image.asset(
-                                  product.imageFront,
-                                  fit: BoxFit.contain,
-                                ),
-                              ),
+                  return SliverGrid(
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: columns,
+                      crossAxisSpacing: 12,
+                      mainAxisSpacing: 12,
+                      mainAxisExtent: width >= 600 ? 350 : 330,
+                    ),
+                    delegate: SliverChildBuilderDelegate((context, index) {
+                      final product = products[index];
+
+                      return ProductCard(
+                        key: ValueKey(product.id),
+                        product: product,
+                        onTap: () {
+                          FocusScope.of(context).unfocus();
+
+                          Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (context) {
+                                return ProductDetailsScreen(product: product);
+                              },
                             ),
-                            const SizedBox(height: 10),
-                            Text(
-                              product.name,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.titleSmall?.copyWith(
-                                fontWeight: FontWeight.w900,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              '${product.roast} roast'
-                              ' · ${product.weight} g',
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: theme.colorScheme.onSurfaceVariant,
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              product.formattedPrice,
-                              style: theme.textTheme.titleMedium?.copyWith(
-                                fontWeight: FontWeight.w900,
-                                color: theme.colorScheme.primary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    );
-                  },
-                );
-              },
+                          );
+                        },
+                      );
+                    }, childCount: products.length),
+                  );
+                },
+              ),
             ),
         ],
       ),
