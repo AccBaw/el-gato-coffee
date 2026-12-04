@@ -16,7 +16,7 @@ dependencies:
   http: any
   shared_preferences: any
   flutter_secure_storage: any
-  google_fonts: any
+  google_fonts: ^9.0.0
   intl: any
   go_router: any
   supabase_flutter: any
