@@ -4,7 +4,25 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/product.dart';
 
 class FavoritesProvider extends ChangeNotifier {
-  static const String _storageKey = 'el_gato_favorites';
+  final SharedPreferences _prefs;
+  FavoritesProvider(this._prefs, {String? userId}) : _userId = userId;
+  String? _userId;
+  String get _storageKey => 'el_gato_favorites_${_userId ?? "guest"}';
+
+  void setUser(String? userId) {
+    if (_userId == userId) return;
+    final wasGuest = _userId == null;
+    _userId = userId;
+    if (wasGuest && userId != null) {
+      final guest = _prefs.getStringList('el_gato_favorites_guest') ?? [];
+      if (guest.isNotEmpty) {
+        final merged = {...(_prefs.getStringList(_storageKey) ?? []), ...guest};
+        _prefs.setStringList(_storageKey, merged.toList());
+        _prefs.remove('el_gato_favorites_guest');
+      }
+    }
+    loadFavorites();
+  }
 
   final Set<String> _favoriteIds = {};
 
@@ -25,9 +43,7 @@ class FavoritesProvider extends ChangeNotifier {
   }
 
   Future<void> loadFavorites() async {
-    final prefs = await SharedPreferences.getInstance();
-
-    final savedIds = prefs.getStringList(_storageKey) ?? [];
+    final savedIds = _prefs.getStringList(_storageKey) ?? [];
 
     _favoriteIds
       ..clear()
@@ -65,8 +81,6 @@ class FavoritesProvider extends ChangeNotifier {
   }
 
   Future<void> _saveFavorites() async {
-    final prefs = await SharedPreferences.getInstance();
-
-    await prefs.setStringList(_storageKey, _favoriteIds.toList());
+    await _prefs.setStringList(_storageKey, _favoriteIds.toList());
   }
 }

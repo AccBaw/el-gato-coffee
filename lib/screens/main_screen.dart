@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/cart_provider.dart';
+import '../providers/order_provider.dart';
 import '../widgets/app_header.dart';
+
 import 'home_screen.dart';
 import 'favorites_screen.dart';
 import 'cart_screen.dart';
@@ -22,13 +24,31 @@ class _MainScreenState extends State<MainScreen> {
 
   final _hasDetails = List.filled(4, false);
 
+  late final List<_TabNavigatorObserver> _observers;
+
+  @override
+  void initState() {
+    super.initState();
+
+    _observers = List.generate(
+      4,
+      (index) => _TabNavigatorObserver(
+        onChanged: (hasDetails) {
+          _updateNavigation(index, hasDetails);
+        },
+      ),
+    );
+  }
+
   void _selectTab(int index) {
-    // Reset the tab we are leaving.
+    if (context.read<OrderProvider>().isPlacingOrder) {
+      return;
+    }
+
     _navigatorKeys[_selectedIndex].currentState?.popUntil(
       (route) => route.isFirst,
     );
 
-    // Reset the destination tab.
     if (index != _selectedIndex) {
       _navigatorKeys[index].currentState?.popUntil((route) => route.isFirst);
     }
@@ -59,13 +79,7 @@ class _MainScreenState extends State<MainScreen> {
   Widget _buildNavigator(int index, Widget screen) {
     return Navigator(
       key: _navigatorKeys[index],
-      observers: [
-        _TabNavigatorObserver(
-          onChanged: (hasDetails) {
-            _updateNavigation(index, hasDetails);
-          },
-        ),
-      ],
+      observers: [_observers[index]],
       onGenerateRoute: (settings) {
         return MaterialPageRoute<void>(
           settings: settings,
@@ -86,6 +100,10 @@ class _MainScreenState extends State<MainScreen> {
   @override
   Widget build(BuildContext context) {
     final cart = context.watch<CartProvider>();
+
+    final isPlacingOrder = context.select<OrderProvider, bool>(
+      (provider) => provider.isPlacingOrder,
+    );
 
     final screens = [
       const HomeScreen(),
@@ -110,31 +128,41 @@ class _MainScreenState extends State<MainScreen> {
         ),
       ),
 
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _selectedIndex,
-        onDestinationSelected: _selectTab,
-        destinations: [
-          const NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home_rounded),
-            label: 'Home',
+      bottomNavigationBar: AbsorbPointer(
+        absorbing: isPlacingOrder,
+        child: AnimatedOpacity(
+          duration: const Duration(milliseconds: 200),
+          opacity: isPlacingOrder ? 0.5 : 1.0,
+          child: NavigationBar(
+            selectedIndex: _selectedIndex,
+            onDestinationSelected: _selectTab,
+            destinations: [
+              const NavigationDestination(
+                icon: Icon(Icons.home_outlined),
+                selectedIcon: Icon(Icons.home_rounded),
+                label: 'Home',
+              ),
+              const NavigationDestination(
+                icon: Icon(Icons.favorite_border_rounded),
+                selectedIcon: Icon(Icons.favorite_rounded),
+                label: 'Favorites',
+              ),
+              NavigationDestination(
+                icon: _cartIcon(Icons.shopping_bag_outlined, cart.itemCount),
+                selectedIcon: _cartIcon(
+                  Icons.shopping_bag_rounded,
+                  cart.itemCount,
+                ),
+                label: 'Cart',
+              ),
+              const NavigationDestination(
+                icon: Icon(Icons.person_outline_rounded),
+                selectedIcon: Icon(Icons.person_rounded),
+                label: 'Profile',
+              ),
+            ],
           ),
-          const NavigationDestination(
-            icon: Icon(Icons.favorite_border_rounded),
-            selectedIcon: Icon(Icons.favorite_rounded),
-            label: 'Favorites',
-          ),
-          NavigationDestination(
-            icon: _cartIcon(Icons.shopping_bag_outlined, cart.itemCount),
-            selectedIcon: _cartIcon(Icons.shopping_bag_rounded, cart.itemCount),
-            label: 'Cart',
-          ),
-          const NavigationDestination(
-            icon: Icon(Icons.person_outline_rounded),
-            selectedIcon: Icon(Icons.person_rounded),
-            label: 'Profile',
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -153,5 +181,12 @@ class _TabNavigatorObserver extends NavigatorObserver {
   @override
   void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) {
     onChanged(previousRoute != null && !previousRoute.isFirst);
+  }
+
+  @override
+  void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) {
+    if (newRoute != null) {
+      onChanged(!newRoute.isFirst);
+    }
   }
 }

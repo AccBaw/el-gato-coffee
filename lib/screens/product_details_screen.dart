@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../models/product.dart';
 import '../providers/cart_provider.dart';
+import '../providers/product_provider.dart';
 import '../theme/app_colors.dart';
 import '../widgets/favorite_button.dart';
 import '../widgets/product_image_carousel.dart';
@@ -22,7 +23,9 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
 
   static const grinds = ['Whole beans', 'Coarse', 'Medium', 'Fine'];
 
-  Product get product => widget.product;
+  Product get product =>
+      context.read<ProductProvider>().getProductById(widget.product.id) ??
+      widget.product;
 
   String _formatPrice(int price) {
     final formatted = price.toString().replaceAllMapped(
@@ -89,12 +92,14 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final cart = context.watch<CartProvider>();
+    final catalogue = context.watch<ProductProvider>();
+    final exists = catalogue.getProductById(widget.product.id) != null;
 
     final remainingStock = _remainingStock(cart);
     final effectiveQuantity = _effectiveQuantity(cart);
 
     final canAdd =
-        cart.isLoaded && product.isAvailable && effectiveQuantity > 0;
+        cart.isLoaded && exists && product.isAvailable && effectiveQuantity > 0;
 
     final totalPrice = product.price * effectiveQuantity;
 

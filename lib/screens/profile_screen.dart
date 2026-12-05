@@ -4,10 +4,13 @@ import 'package:intl/intl.dart';
 
 import '../providers/auth_provider.dart';
 import '../providers/theme_provider.dart';
+import '../providers/order_provider.dart';
+
 import '../theme/app_colors.dart';
 
 import 'auth_screen.dart';
 import 'edit_profile_screen.dart';
+import 'order_history_screen.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
@@ -26,6 +29,28 @@ class ProfileScreen extends StatelessWidget {
     Navigator.of(
       context,
     ).push(MaterialPageRoute(builder: (_) => const EditProfileScreen()));
+  }
+
+  Future<void> _openOrders(BuildContext context) async {
+    final auth = context.read<AuthProvider>();
+
+    if (!auth.isAuthenticated) {
+      auth.clearMessages();
+
+      await Navigator.of(
+        context,
+      ).push(MaterialPageRoute(builder: (_) => const AuthScreen()));
+    }
+
+    if (!context.mounted) return;
+
+    if (!context.read<AuthProvider>().isAuthenticated) {
+      return;
+    }
+
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (_) => const OrderHistoryScreen()));
   }
 
   Future<void> _signOut(BuildContext context) async {
@@ -84,6 +109,8 @@ class ProfileScreen extends StatelessWidget {
     final themeProvider = context.watch<ThemeProvider>();
 
     final auth = context.watch<AuthProvider>();
+
+    final orders = context.watch<OrderProvider>();
 
     final isDark = themeProvider.isDarkMode;
 
@@ -175,6 +202,56 @@ class ProfileScreen extends StatelessWidget {
                 ],
               ],
             ),
+          ),
+        ),
+
+        const SizedBox(height: 24),
+
+        Text(
+          'My orders',
+          style: theme.textTheme.titleLarge?.copyWith(
+            fontWeight: FontWeight.w900,
+          ),
+        ),
+
+        const SizedBox(height: 12),
+
+        Card(
+          child: ListTile(
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 18,
+              vertical: 10,
+            ),
+            leading: Container(
+              width: 46,
+              height: 46,
+              decoration: BoxDecoration(
+                color: AppColors.lavender.withValues(alpha: 0.15),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: const Icon(
+                Icons.receipt_long_outlined,
+                color: AppColors.lavender,
+              ),
+            ),
+            title: const Text(
+              'Order history',
+              style: TextStyle(fontWeight: FontWeight.w800),
+            ),
+            subtitle: Text(
+              !auth.isAuthenticated
+                  ? 'Log in to view your purchases'
+                  : orders.isLoading
+                  ? 'Loading your orders...'
+                  : !orders.isLoaded
+                  ? 'View your purchases'
+                  : orders.orderCount == 0
+                  ? 'No orders yet'
+                  : '${orders.orderCount} '
+                        '${orders.orderCount == 1 ? 'order' : 'orders'}',
+            ),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: () => _openOrders(context),
           ),
         ),
 

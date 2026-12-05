@@ -2,9 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../models/cart_item.dart';
+
+import '../providers/auth_provider.dart';
 import '../providers/cart_provider.dart';
 import '../providers/product_provider.dart';
+import '../providers/order_provider.dart';
+
+import '../theme/app_colors.dart';
 import '../widgets/empty_state.dart';
+
+import 'auth_screen.dart';
+import 'checkout_screen.dart';
 import 'product_details_screen.dart';
 
 class CartScreen extends StatelessWidget {
@@ -12,13 +20,43 @@ class CartScreen extends StatelessWidget {
 
   const CartScreen({super.key, required this.onExplore});
 
-  String _formatPrice(double price) {
+  String _formatPrice(num price) {
     final formatted = price.round().toString().replaceAllMapped(
       RegExp(r'\B(?=(\d{3})+(?!\d))'),
       (match) => ' ',
     );
 
     return '$formatted ₸';
+  }
+
+  Future<void> _openCheckout(BuildContext context) async {
+    final auth = context.read<AuthProvider>();
+
+    if (!auth.isAuthenticated) {
+      auth.clearMessages();
+
+      await Navigator.of(
+        context,
+      ).push(MaterialPageRoute(builder: (_) => const AuthScreen()));
+    }
+
+    if (!context.mounted) return;
+
+    if (!context.read<AuthProvider>().isAuthenticated) {
+      return;
+    }
+
+    if (context.read<CartProvider>().isEmpty) {
+      return;
+    }
+
+    await Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (_) => const CheckoutScreen()));
+
+    if (!context.mounted) return;
+
+    await context.read<ProductProvider>().loadProducts();
   }
 
   Future<void> _clearCart(BuildContext context) async {
@@ -57,6 +95,8 @@ class CartScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final cart = context.watch<CartProvider>();
     final products = context.watch<ProductProvider>();
+    final orders = context.watch<OrderProvider>();
+    final auth = context.watch<AuthProvider>();
     final theme = Theme.of(context);
 
     if (!cart.isLoaded) {
@@ -85,6 +125,20 @@ class CartScreen extends StatelessWidget {
       );
     }
 
+    final subtotal = cart.subtotal;
+
+    final delivery = orders.calculateDelivery(subtotal);
+
+    final total = orders.calculateTotal(subtotal);
+
+    final charity = orders.calculateCharity(subtotal);
+
+    final remaining = orders.remainingForFreeDelivery(subtotal);
+
+    final progress = (subtotal / OrderProvider.freeDeliveryThreshold)
+        .clamp(0.0, 1.0)
+        .toDouble();
+
     return ListView(
       padding: const EdgeInsets.fromLTRB(18, 18, 18, 24),
       children: [
@@ -104,19 +158,65 @@ class CartScreen extends StatelessWidget {
             ),
           ],
         ),
+
         const SizedBox(height: 4),
+
         Text(
           '${cart.itemCount} bags · '
           '${cart.uniqueItemCount} selections',
           style: theme.textTheme.bodySmall,
         ),
+
         const SizedBox(height: 16),
+
         for (final item in cart.items)
           Padding(
             padding: const EdgeInsets.only(bottom: 12),
             child: _cartItem(context, item, cart),
           ),
+
         const SizedBox(height: 12),
+
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Icon(
+                      Icons.local_shipping_outlined,
+                      color: AppColors.lavender,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        remaining == 0
+                            ? 'Free delivery unlocked!'
+                            : '${_formatPrice(remaining)} '
+                                  'until free delivery',
+                        style: const TextStyle(fontWeight: FontWeight.w800),
+                      ),
+                    ),
+                  ],
+                ),
+
+                const SizedBox(height: 14),
+
+                LinearProgressIndicator(
+                  value: progress,
+                  minHeight: 8,
+                  color: AppColors.lavender,
+                  borderRadius: const BorderRadius.all(Radius.circular(10)),
+                ),
+              ],
+            ),
+          ),
+        ),
+
+        const SizedBox(height: 12),
+
         Card(
           child: Padding(
             padding: const EdgeInsets.all(20),
@@ -129,16 +229,22 @@ class CartScreen extends StatelessWidget {
                     fontWeight: FontWeight.w900,
                   ),
                 ),
+
                 const SizedBox(height: 18),
-                Row(
-                  children: [
-                    const Expanded(child: Text('Subtotal')),
-                    Text(_formatPrice(cart.subtotal)),
-                  ],
+
+                _summaryRow('Subtotal', _formatPrice(subtotal)),
+
+                const SizedBox(height: 10),
+
+                _summaryRow(
+                  'Delivery',
+                  delivery == 0 ? 'Free' : _formatPrice(delivery),
                 ),
+
                 const SizedBox(height: 12),
                 const Divider(),
                 const SizedBox(height: 12),
+
                 Row(
                   children: [
                     Expanded(
@@ -149,16 +255,70 @@ class CartScreen extends StatelessWidget {
                         ),
                       ),
                     ),
-                    Text(
-                      _formatPrice(cart.total),
-                      style: theme.textTheme.headlineSmall?.copyWith(
-                        fontWeight: FontWeight.w900,
-                        color: theme.colorScheme.primary,
+                    Flexible(
+                      child: Text(
+                        _formatPrice(total),
+                        textAlign: TextAlign.right,
+                        style: theme.textTheme.headlineSmall?.copyWith(
+                          fontWeight: FontWeight.w900,
+                          color: theme.colorScheme.primary,
+                        ),
                       ),
                     ),
                   ],
                 ),
+
                 const SizedBox(height: 18),
+
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: AppColors.lavender.withValues(alpha: 0.15),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.favorite_rounded,
+                        color: AppColors.lavender,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          '${_formatPrice(charity)} allocated '
+                          'to our cat charity initiative '
+                          'at no extra cost.',
+                          style: theme.textTheme.bodySmall,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+                const SizedBox(height: 18),
+
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    onPressed: orders.isPlacingOrder
+                        ? null
+                        : () => _openCheckout(context),
+                    icon: const Icon(Icons.shopping_bag_outlined),
+                    label: Text(
+                      auth.isAuthenticated
+                          ? 'Proceed to checkout'
+                          : 'Log in to checkout',
+                    ),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.honey,
+                      foregroundColor: AppColors.plum,
+                      minimumSize: const Size(double.infinity, 52),
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: 10),
+
                 SizedBox(
                   width: double.infinity,
                   child: OutlinedButton(
@@ -174,8 +334,30 @@ class CartScreen extends StatelessWidget {
     );
   }
 
+  Widget _summaryRow(String label, String value) {
+    return Row(
+      children: [
+        Expanded(child: Text(label)),
+        const SizedBox(width: 12),
+        Flexible(
+          child: Text(
+            value,
+            textAlign: TextAlign.right,
+            style: const TextStyle(fontWeight: FontWeight.w600),
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _cartItem(BuildContext context, CartItem item, CartProvider cart) {
     final theme = Theme.of(context);
+
+    final latestProduct = context.read<ProductProvider>().getProductById(
+      item.product.id,
+    );
+
+    final availableStock = latestProduct?.stock ?? item.product.stock;
 
     return Card(
       child: Padding(
@@ -187,7 +369,9 @@ class CartScreen extends StatelessWidget {
               onTap: () {
                 Navigator.of(context).push(
                   MaterialPageRoute<void>(
-                    builder: (_) => ProductDetailsScreen(product: item.product),
+                    builder: (_) => ProductDetailsScreen(
+                      product: latestProduct ?? item.product,
+                    ),
                   ),
                 );
               },
@@ -205,7 +389,9 @@ class CartScreen extends StatelessWidget {
                 ),
               ),
             ),
+
             const SizedBox(width: 12),
+
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -234,24 +420,30 @@ class CartScreen extends StatelessWidget {
                       ),
                     ],
                   ),
+
                   Text(
                     '${item.grind} · ${item.product.weight} g',
                     style: theme.textTheme.bodySmall,
                   ),
+
                   const SizedBox(height: 5),
+
                   Text(
                     item.product.formattedPrice,
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: theme.colorScheme.primary,
                     ),
                   ),
+
                   const SizedBox(height: 10),
+
                   Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       _quantityButton(context, Icons.remove_rounded, () {
                         cart.decreaseQuantity(item.key);
                       }),
+
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 12),
                         child: Text(
@@ -259,11 +451,11 @@ class CartScreen extends StatelessWidget {
                           style: const TextStyle(fontWeight: FontWeight.w800),
                         ),
                       ),
+
                       _quantityButton(
                         context,
                         Icons.add_rounded,
-                        cart.quantityForProduct(item.product) <
-                                item.product.stock
+                        cart.quantityForProduct(item.product) < availableStock
                             ? () {
                                 cart.increaseQuantity(item.key);
                               }
@@ -271,7 +463,21 @@ class CartScreen extends StatelessWidget {
                       ),
                     ],
                   ),
+
+                  if (cart.quantityForProduct(item.product) >
+                      availableStock) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      'Only $availableStock available',
+                      style: TextStyle(
+                        color: theme.colorScheme.error,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+
                   const SizedBox(height: 10),
+
                   Text(
                     _formatPrice(item.subtotal),
                     style: theme.textTheme.titleMedium?.copyWith(

@@ -12,22 +12,19 @@ class CartItem {
   });
 
   String get key => '${product.id}_$grind';
-
   double get subtotal => product.price.toDouble() * quantity;
 
-  CartItem copyWith({int? quantity}) {
+  CartItem copyWith({Product? product, int? quantity}) {
     return CartItem(
-      product: product,
+      product: product ?? this.product,
       grind: grind,
       quantity: quantity ?? this.quantity,
     );
   }
 
-  Map<String, dynamic> toJson() {
-    return {
-      'product_id': product.id.toString(),
-      'grind': grind,
-      'quantity': quantity,
-    };
-  }
+  Map<String, dynamic> toJson() => {
+    'product_id': product.id.toString(),
+    'grind': grind,
+    'quantity': quantity,
+  };
 }
