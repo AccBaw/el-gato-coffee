@@ -5,6 +5,8 @@ import 'package:intl/intl.dart';
 import '../providers/auth_provider.dart';
 import '../providers/theme_provider.dart';
 import '../providers/order_provider.dart';
+import '../providers/passport_provider.dart';
+import 'passport_screen.dart';
 
 import '../theme/app_colors.dart';
 
@@ -111,6 +113,7 @@ class ProfileScreen extends StatelessWidget {
     final auth = context.watch<AuthProvider>();
 
     final orders = context.watch<OrderProvider>();
+    final passport = context.watch<PassportProvider>();
 
     final isDark = themeProvider.isDarkMode;
 
@@ -314,53 +317,38 @@ class ProfileScreen extends StatelessWidget {
         const SizedBox(height: 12),
 
         Card(
-          child: Padding(
-            padding: const EdgeInsets.all(18),
-            child: Row(
+          child: ListTile(
+            contentPadding: const EdgeInsets.all(16),
+            leading: Image.asset(
+              'assets/images/perks/passport_cover.png',
+              width: 54,
+              fit: BoxFit.contain,
+            ),
+            title: const Text(
+              'Catventure Passport',
+              style: TextStyle(fontWeight: FontWeight.w900),
+            ),
+            subtitle: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Image.asset(
-                  'assets/images/perks/passport_cover.png',
-                  width: 85,
-                  height: 100,
-                  fit: BoxFit.contain,
+                const Text('Discover coffee origins and collect stamps.'),
+                const SizedBox(height: 10),
+                LinearProgressIndicator(
+                  value: passport.isLoading ? null : passport.progress,
+                  minHeight: 8,
                 ),
-
-                const SizedBox(width: 16),
-
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Catventure Passport',
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w900,
-                        ),
-                      ),
-
-                      const SizedBox(height: 6),
-
-                      const Text(
-                        'Discover coffee origins and '
-                        'collect your passport stamps.',
-                      ),
-
-                      const SizedBox(height: 12),
-
-                      const LinearProgressIndicator(
-                        value: 0,
-                        minHeight: 8,
-                        borderRadius: BorderRadius.all(Radius.circular(10)),
-                      ),
-
-                      const SizedBox(height: 6),
-
-                      const Text('0 of 10 stamps'),
-                    ],
-                  ),
+                const SizedBox(height: 6),
+                Text(
+                  passport.error != null
+                      ? 'Open passport to retry'
+                      : '${passport.collectedCount} of 10 stamps',
                 ),
               ],
             ),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: () => Navigator.of(
+              context,
+            ).push(MaterialPageRoute(builder: (_) => const PassportScreen())),
           ),
         ),
 

@@ -1,0 +1,200 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../providers/passport_provider.dart';
+import '../providers/product_provider.dart';
+import '../providers/auth_provider.dart';
+import '../widgets/passport_cover.dart';
+import '../widgets/passport_palette.dart';
+import '../widgets/passport_progress.dart';
+import '../widgets/passport_stamp_card.dart';
+import 'auth_screen.dart';
+import 'stamp_details_screen.dart';
+
+class PassportScreen extends StatelessWidget {
+  const PassportScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final passport = context.watch<PassportProvider>();
+    return Scaffold(
+      appBar: AppBar(title: Text('Catventure Passport')),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          child: PassportCover(
+            collectedCount: passport.collectedCount,
+            isAuthenticated: passport.isAuthenticated,
+            onOpen: () => Navigator.of(context).push(
+              PageRouteBuilder<void>(
+                pageBuilder: (_, animation, secondaryAnimation) =>
+                    const _PassportCollection(),
+                transitionsBuilder: (_, animation, secondaryAnimation, child) =>
+                    FadeTransition(
+                      opacity: animation,
+                      child: SlideTransition(
+                        position:
+                            Tween<Offset>(
+                              begin: const Offset(0.06, 0),
+                              end: Offset.zero,
+                            ).animate(
+                              CurvedAnimation(
+                                parent: animation,
+                                curve: Curves.easeOutCubic,
+                              ),
+                            ),
+                        child: child,
+                      ),
+                    ),
+                transitionDuration: const Duration(milliseconds: 350),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PassportCollection extends StatelessWidget {
+  const _PassportCollection();
+
+  @override
+  Widget build(BuildContext context) {
+    final passport = context.watch<PassportProvider>();
+    final palette = PassportPalette.of(context);
+    final ink = palette.ink;
+    final catalogue = context.watch<ProductProvider>();
+    final products = [...catalogue.products]
+      ..sort((a, b) => a.id.compareTo(b.id));
+    Future<void> refresh() async {
+      await Future.wait([passport.loadStamps(), catalogue.loadProducts()]);
+    }
+
+    return Scaffold(
+      backgroundColor: palette.background,
+      appBar: AppBar(
+        title: Text('Stamp collection'),
+        backgroundColor: palette.header,
+        foregroundColor: palette.headerText,
+        actions: [
+          IconButton(
+            onPressed: refresh,
+            icon: const Icon(Icons.refresh),
+            tooltip: 'Refresh passport',
+          ),
+        ],
+      ),
+      body: SafeArea(
+        child: RefreshIndicator(
+          onRefresh: refresh,
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final width = constraints.maxWidth > 1000
+                  ? 1000.0
+                  : constraints.maxWidth;
+              final columns = width >= 850
+                  ? 4
+                  : width >= 620
+                  ? 3
+                  : width < 300
+                  ? 1
+                  : 2;
+              return ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: EdgeInsets.symmetric(
+                  horizontal: (constraints.maxWidth - width) / 2 + 14,
+                  vertical: 16,
+                ),
+                children: [
+                  if (!passport.isAuthenticated) ...[
+                    Text(
+                      'Explore all stamps as a guest. Log in to collect your own.',
+                      style: TextStyle(color: ink),
+                    ),
+                    const SizedBox(height: 8),
+                    FilledButton(
+                      onPressed: () {
+                        context.read<AuthProvider>().clearMessages();
+                        Navigator.of(context).push(
+                          MaterialPageRoute(builder: (_) => const AuthScreen()),
+                        );
+                      },
+                      style: FilledButton.styleFrom(
+                        backgroundColor: palette.header,
+                        foregroundColor: palette.headerText,
+                      ),
+                      child: Text('Log in / Register'),
+                    ),
+                  ],
+                  if (passport.isLoading || catalogue.isLoading)
+                    const LinearProgressIndicator(),
+                  if (passport.error != null || catalogue.error != null) ...[
+                    Text(
+                      'Unable to refresh the collection. Please retry.',
+                      style: TextStyle(color: ink),
+                    ),
+                    OutlinedButton(
+                      onPressed: refresh,
+                      child: Text('Retry', style: TextStyle(color: ink)),
+                    ),
+                  ],
+                  const SizedBox(height: 12),
+                  PassportProgress(
+                    collectedCount: passport.collectedCount,
+                    totalStamps: PassportProvider.totalStamps,
+                    totalPurchased: passport.totalPurchased,
+                    isAuthenticated: passport.isAuthenticated,
+                    isLoaded: passport.isLoaded && passport.error == null,
+                  ),
+                  const SizedBox(height: 20),
+                  Text(
+                    'Coffee origins',
+                    style: TextStyle(
+                      color: ink,
+                      fontSize: 22,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  if (products.isEmpty && !catalogue.isLoading)
+                    Text(
+                      'No coffee origins available. Pull down to refresh.',
+                      style: TextStyle(color: ink),
+                    ),
+                  GridView.builder(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: columns,
+                      crossAxisSpacing: 12,
+                      mainAxisSpacing: 12,
+                      mainAxisExtent:
+                          265 +
+                          (MediaQuery.textScalerOf(context).scale(14) - 14)
+                                  .clamp(0, 100)
+                                  .toDouble() *
+                              4,
+                    ),
+                    itemCount: products.length,
+                    itemBuilder: (context, index) {
+                      final product = products[index];
+                      return PassportStampCard(
+                        product: product,
+                        stamp: passport.getStamp(product.id),
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) =>
+                                StampDetailsScreen(product: product),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
+}

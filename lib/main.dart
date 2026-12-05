@@ -9,6 +9,7 @@ import 'providers/theme_provider.dart';
 import 'providers/cart_provider.dart';
 import 'providers/favorites_provider.dart';
 import 'providers/order_provider.dart';
+import 'providers/passport_provider.dart';
 import 'screens/main_screen.dart';
 import 'screens/reset_password_screen.dart';
 import 'theme/app_theme.dart';
@@ -22,7 +23,19 @@ Future<void> main() async {
   final preferences = await SharedPreferences.getInstance();
   final authProvider = AuthProvider();
   final orderProvider = OrderProvider();
-  void synchronizeOrders() => orderProvider.setUser(authProvider.userId);
+  final passportProvider = PassportProvider();
+  void synchronizeOrders() {
+    passportProvider.setUser(authProvider.userId);
+    orderProvider.setUser(authProvider.userId);
+  }
+
+  String? lastConfirmation;
+  orderProvider.addListener(() {
+    final id = orderProvider.confirmedOrderId;
+    if (id == lastConfirmation) return;
+    lastConfirmation = id;
+    if (id != null) passportProvider.loadStamps();
+  });
   authProvider.addListener(synchronizeOrders);
   synchronizeOrders();
   final favoritesProvider = FavoritesProvider(
@@ -64,6 +77,7 @@ Future<void> main() async {
         ChangeNotifierProvider.value(value: favoritesProvider),
         ChangeNotifierProvider.value(value: cartProvider),
         ChangeNotifierProvider.value(value: orderProvider),
+        ChangeNotifierProvider.value(value: passportProvider),
       ],
       child: const ElGatoApp(),
     ),
