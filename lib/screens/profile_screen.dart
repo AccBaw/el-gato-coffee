@@ -1,17 +1,93 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:intl/intl.dart';
 
+import '../providers/auth_provider.dart';
 import '../providers/theme_provider.dart';
 import '../theme/app_colors.dart';
+
+import 'auth_screen.dart';
+import 'edit_profile_screen.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
 
+  void _openAuth(BuildContext context) {
+    context.read<AuthProvider>().clearMessages();
+
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (_) => const AuthScreen()));
+  }
+
+  void _editProfile(BuildContext context) {
+    context.read<AuthProvider>().clearMessages();
+
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (_) => const EditProfileScreen()));
+  }
+
+  Future<void> _signOut(BuildContext context) async {
+    final auth = context.read<AuthProvider>();
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Text('Log out?'),
+          content: const Text(
+            'You can continue exploring coffee '
+            'as a guest.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.of(dialogContext).pop(false);
+              },
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () {
+                Navigator.of(dialogContext).pop(true);
+              },
+              child: const Text('Log out'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (!context.mounted || confirmed != true) {
+      return;
+    }
+
+    final success = await auth.signOut();
+
+    if (!context.mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          success
+              ? 'You have been logged out'
+              : auth.error ?? 'Unable to log out',
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+
     final themeProvider = context.watch<ThemeProvider>();
+
+    final auth = context.watch<AuthProvider>();
+
     final isDark = themeProvider.isDarkMode;
+
+    final birthday = DateTime.tryParse(auth.birthday ?? '');
 
     return ListView(
       padding: const EdgeInsets.all(18),
@@ -19,46 +95,135 @@ class ProfileScreen extends StatelessWidget {
         Card(
           child: Padding(
             padding: const EdgeInsets.all(22),
-            child: Row(
+            child: Column(
               children: [
-                Container(
-                  width: 76,
-                  height: 76,
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: isDark ? AppColors.darkCard : AppColors.sand,
-                    borderRadius: BorderRadius.circular(24),
-                  ),
-                  child: Image.asset(
-                    'assets/images/branding/app_icon.png',
-                    fit: BoxFit.contain,
-                  ),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Coffee Explorer',
-                        style: theme.textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.w900,
-                        ),
+                Row(
+                  children: [
+                    Container(
+                      width: 76,
+                      height: 76,
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: isDark ? AppColors.darkCard : AppColors.sand,
+                        borderRadius: BorderRadius.circular(24),
                       ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Guest account',
-                        style: TextStyle(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
+                      child: Image.asset(
+                        'assets/images/branding/app_icon.png',
+                        fit: BoxFit.contain,
                       ),
-                    ],
-                  ),
+                    ),
+
+                    const SizedBox(width: 16),
+
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            auth.isAuthenticated
+                                ? auth.fullName
+                                : 'Coffee Explorer',
+                            style: theme.textTheme.titleLarge?.copyWith(
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+
+                          const SizedBox(height: 4),
+
+                          Text(
+                            auth.isAuthenticated ? auth.email : 'Guest account',
+                            style: TextStyle(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
+
+                const SizedBox(height: 20),
+
+                if (auth.isAuthenticated)
+                  OutlinedButton.icon(
+                    onPressed: () => _editProfile(context),
+                    icon: const Icon(Icons.edit_outlined),
+                    label: const Text('Edit profile'),
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(double.infinity, 48),
+                    ),
+                  )
+                else ...[
+                  const Text(
+                    'Create an account to make your '
+                    'coffee adventure even more personal.',
+                    textAlign: TextAlign.center,
+                  ),
+
+                  const SizedBox(height: 16),
+
+                  FilledButton.icon(
+                    onPressed: () => _openAuth(context),
+                    icon: const Icon(Icons.person_outline),
+                    label: const Text('Log in / Register'),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.honey,
+                      foregroundColor: AppColors.plum,
+                      minimumSize: const Size(double.infinity, 50),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
         ),
+
+        if (auth.isAuthenticated) ...[
+          const SizedBox(height: 24),
+
+          Text(
+            'Personal information',
+            style: theme.textTheme.titleLarge?.copyWith(
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+
+          const SizedBox(height: 12),
+
+          Card(
+            child: Column(
+              children: [
+                ListTile(
+                  leading: const Icon(Icons.person_outline),
+                  title: const Text('Full name'),
+                  subtitle: Text(auth.fullName),
+                ),
+
+                const Divider(height: 1),
+
+                ListTile(
+                  leading: const Icon(Icons.email_outlined),
+                  title: const Text('Email address'),
+                  subtitle: Text(auth.email),
+                ),
+
+                const Divider(height: 1),
+
+                ListTile(
+                  leading: const Icon(Icons.cake_outlined),
+                  title: const Text('Birthday'),
+                  subtitle: Text(
+                    birthday == null
+                        ? 'Not added yet'
+                        : DateFormat('dd MMMM yyyy').format(birthday),
+                  ),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => _editProfile(context),
+                ),
+              ],
+            ),
+          ),
+        ],
 
         const SizedBox(height: 24),
 
@@ -82,7 +247,9 @@ class ProfileScreen extends StatelessWidget {
                   height: 100,
                   fit: BoxFit.contain,
                 ),
+
                 const SizedBox(width: 16),
+
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -93,18 +260,24 @@ class ProfileScreen extends StatelessWidget {
                           fontWeight: FontWeight.w900,
                         ),
                       ),
+
                       const SizedBox(height: 6),
+
                       const Text(
                         'Discover coffee origins and '
                         'collect your passport stamps.',
                       ),
+
                       const SizedBox(height: 12),
+
                       const LinearProgressIndicator(
                         value: 0,
                         minHeight: 8,
                         borderRadius: BorderRadius.all(Radius.circular(10)),
                       ),
+
                       const SizedBox(height: 6),
+
                       const Text('0 of 10 stamps'),
                     ],
                   ),
@@ -138,6 +311,27 @@ class ProfileScreen extends StatelessWidget {
             },
           ),
         ),
+
+        if (auth.isAuthenticated) ...[
+          const SizedBox(height: 16),
+
+          Card(
+            child: ListTile(
+              leading: Icon(
+                Icons.logout_rounded,
+                color: theme.colorScheme.error,
+              ),
+              title: Text(
+                'Log out',
+                style: TextStyle(
+                  color: theme.colorScheme.error,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              onTap: auth.isLoading ? null : () => _signOut(context),
+            ),
+          ),
+        ],
 
         const SizedBox(height: 24),
 

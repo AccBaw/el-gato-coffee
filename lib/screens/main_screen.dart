@@ -18,10 +18,7 @@ class MainScreen extends StatefulWidget {
 class _MainScreenState extends State<MainScreen> {
   int _selectedIndex = 0;
 
-  final _navigatorKeys = List.generate(
-    4,
-    (_) => GlobalKey<NavigatorState>(),
-  );
+  final _navigatorKeys = List.generate(4, (_) => GlobalKey<NavigatorState>());
 
   final _hasDetails = List.filled(4, false);
 
@@ -33,9 +30,7 @@ class _MainScreenState extends State<MainScreen> {
 
     // Reset the destination tab.
     if (index != _selectedIndex) {
-      _navigatorKeys[index].currentState?.popUntil(
-        (route) => route.isFirst,
-      );
+      _navigatorKeys[index].currentState?.popUntil((route) => route.isFirst);
     }
 
     setState(() {
@@ -100,15 +95,11 @@ class _MainScreenState extends State<MainScreen> {
     ];
 
     return Scaffold(
-      appBar: _hasDetails[_selectedIndex]
-          ? null
-          : const AppHeader(),
+      appBar: _hasDetails[_selectedIndex] ? null : const AppHeader(),
 
       body: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(
-            maxWidth: 1100,
-          ),
+          constraints: const BoxConstraints(maxWidth: 1100),
           child: IndexedStack(
             index: _selectedIndex,
             children: [
@@ -134,14 +125,8 @@ class _MainScreenState extends State<MainScreen> {
             label: 'Favorites',
           ),
           NavigationDestination(
-            icon: _cartIcon(
-              Icons.shopping_bag_outlined,
-              cart.itemCount,
-            ),
-            selectedIcon: _cartIcon(
-              Icons.shopping_bag_rounded,
-              cart.itemCount,
-            ),
+            icon: _cartIcon(Icons.shopping_bag_outlined, cart.itemCount),
+            selectedIcon: _cartIcon(Icons.shopping_bag_rounded, cart.itemCount),
             label: 'Cart',
           ),
           const NavigationDestination(
@@ -158,25 +143,15 @@ class _MainScreenState extends State<MainScreen> {
 class _TabNavigatorObserver extends NavigatorObserver {
   final ValueChanged<bool> onChanged;
 
-  _TabNavigatorObserver({
-    required this.onChanged,
-  });
+  _TabNavigatorObserver({required this.onChanged});
 
   @override
-  void didPush(
-    Route<dynamic> route,
-    Route<dynamic>? previousRoute,
-  ) {
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
     onChanged(!route.isFirst);
   }
 
   @override
-  void didPop(
-    Route<dynamic> route,
-    Route<dynamic>? previousRoute,
-  ) {
-    onChanged(
-      previousRoute != null && !previousRoute.isFirst,
-    );
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    onChanged(previousRoute != null && !previousRoute.isFirst);
   }
 }
