@@ -170,6 +170,7 @@ class OrderProvider extends ChangeNotifier {
     required String deliveryAddress,
     required String paymentMethod,
     required List<CartItem> items,
+    String? rewardCode,
   }) {
     final sortedItems = items.map((item) {
       return {
@@ -198,6 +199,7 @@ class OrderProvider extends ChangeNotifier {
       'delivery_address': deliveryAddress.trim(),
       'payment_method': paymentMethod,
       'items': sortedItems,
+      'reward_code': rewardCode,
     });
   }
 
@@ -207,6 +209,7 @@ class OrderProvider extends ChangeNotifier {
     required String deliveryAddress,
     required String paymentMethod,
     required List<CartItem> items,
+    String? rewardCode,
   }) async {
     if (_isPlacingOrder) return null;
 
@@ -236,6 +239,7 @@ class OrderProvider extends ChangeNotifier {
       deliveryAddress: deliveryAddress,
       paymentMethod: paymentMethod,
       items: submittedItems,
+      rewardCode: rewardCode,
     );
 
     if (_pendingRequestId != null && _pendingRequestSignature != signature) {
@@ -268,6 +272,7 @@ class OrderProvider extends ChangeNotifier {
         deliveryAddress: deliveryAddress,
         paymentMethod: paymentMethod,
         items: submittedItems,
+        rewardCode: rewardCode,
         requestId: requestId,
       );
 

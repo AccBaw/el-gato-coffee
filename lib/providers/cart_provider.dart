@@ -97,6 +97,18 @@ class CartProvider extends ChangeNotifier {
         quantityForProduct(latest) + quantity > latest.stock) {
       return false;
     }
+    if (latest.isMystery && quantityForProduct(latest) + quantity > 10) {
+      return false;
+    }
+    if (latest.isMystery &&
+        _items.any(
+          (item) =>
+              item.product.isMystery &&
+              item.actualGrind == grind.split("|").first &&
+              item.grind != grind,
+        )) {
+      return false;
+    }
     final index = _items.indexWhere(
       (item) => item.product.id == latest.id && item.grind == grind,
     );
@@ -119,7 +131,9 @@ class CartProvider extends ChangeNotifier {
     if (index == -1) return false;
     final item = _items[index];
     final latest = _catalogue[item.product.id];
-    if (latest == null || quantityForProduct(latest) >= latest.stock) {
+    if (latest == null ||
+        quantityForProduct(latest) >= latest.stock ||
+        (latest.isMystery && quantityForProduct(latest) >= 10)) {
       return false;
     }
     _items[index] = item.copyWith(product: latest, quantity: item.quantity + 1);

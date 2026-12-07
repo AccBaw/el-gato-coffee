@@ -14,6 +14,7 @@ import '../widgets/empty_state.dart';
 import 'auth_screen.dart';
 import 'checkout_screen.dart';
 import 'product_details_screen.dart';
+import 'mystery_box_screen.dart';
 
 class CartScreen extends StatelessWidget {
   final VoidCallback onExplore;
@@ -357,7 +358,8 @@ class CartScreen extends StatelessWidget {
       item.product.id,
     );
 
-    final availableStock = latestProduct?.stock ?? item.product.stock;
+    final stock = latestProduct?.stock ?? item.product.stock;
+    final availableStock = item.product.isMystery && stock > 10 ? 10 : stock;
 
     return Card(
       child: Padding(
@@ -369,9 +371,11 @@ class CartScreen extends StatelessWidget {
               onTap: () {
                 Navigator.of(context).push(
                   MaterialPageRoute<void>(
-                    builder: (_) => ProductDetailsScreen(
-                      product: latestProduct ?? item.product,
-                    ),
+                    builder: (_) => item.product.isMystery
+                        ? const MysteryBoxScreen()
+                        : ProductDetailsScreen(
+                            product: latestProduct ?? item.product,
+                          ),
                   ),
                 );
               },
@@ -422,7 +426,7 @@ class CartScreen extends StatelessWidget {
                   ),
 
                   Text(
-                    '${item.grind} · ${item.product.weight} g',
+                    '${item.optionsLabel} · ${item.product.weight} g',
                     style: theme.textTheme.bodySmall,
                   ),
 

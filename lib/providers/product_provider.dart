@@ -21,7 +21,9 @@ class ProductProvider extends ChangeNotifier {
   String get searchQuery => _searchQuery;
 
   List<Product> get featuredProducts {
-    return _products.where((product) => product.isFeatured).toList();
+    return _products
+        .where((product) => product.isFeatured && !product.isMystery)
+        .toList();
   }
 
   List<Product> get filteredProducts {
@@ -40,7 +42,7 @@ class ProductProvider extends ChangeNotifier {
             (note) => note.toLowerCase().contains(query),
           );
 
-      return matchesRoast && matchesSearch;
+      return !product.isMystery && matchesRoast && matchesSearch;
     }).toList();
   }
 

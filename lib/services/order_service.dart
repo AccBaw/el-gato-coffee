@@ -13,6 +13,7 @@ class OrderService {
     required String paymentMethod,
     required List<CartItem> items,
     required String requestId,
+    String? rewardCode,
   }) async {
     if (_client.auth.currentUser == null) {
       throw Exception('Please log in before placing an order.');
@@ -26,12 +27,15 @@ class OrderService {
       return {
         'product_id': item.product.id,
         'quantity': item.quantity,
-        'grind': item.grind,
+        'grind': item.actualGrind,
+        if (item.product.isMystery) 'roast_preference': item.roastPreference,
+        if (item.product.isMystery)
+          'prioritize_origins': item.prioritizeOrigins,
       };
     }).toList();
 
     final response = await _client.rpc(
-      'place_order',
+      'place_order_perks',
       params: {
         'p_customer_name': customerName.trim(),
         'p_phone': phone.trim(),
@@ -39,6 +43,7 @@ class OrderService {
         'p_payment_method': paymentMethod,
         'p_items': cartData,
         'p_request_id': requestId,
+        'p_reward_code': rewardCode,
       },
     );
 

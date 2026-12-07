@@ -4,6 +4,11 @@ class OrderItem {
   final int productId;
   final String productName;
   final String grind;
+  final String? roastPreference;
+  final bool prioritizeOrigins;
+  String get optionsLabel => roastPreference == null
+      ? grind
+      : "$grind · $roastPreference${prioritizeOrigins ? ' · New origins preferred' : ''}";
   final int quantity;
   final int unitPrice;
 
@@ -13,6 +18,8 @@ class OrderItem {
     required this.productId,
     required this.productName,
     required this.grind,
+    this.roastPreference,
+    this.prioritizeOrigins = false,
     required this.quantity,
     required this.unitPrice,
   });
@@ -26,6 +33,8 @@ class OrderItem {
       productId: (json['product_id'] as num).toInt(),
       productName: json['product_name'] as String,
       grind: json['grind'] as String,
+      roastPreference: json['roast_preference'] as String?,
+      prioritizeOrigins: json['prioritize_origins'] == true,
       quantity: (json['quantity'] as num).toInt(),
       unitPrice: (json['unit_price'] as num).toInt(),
     );

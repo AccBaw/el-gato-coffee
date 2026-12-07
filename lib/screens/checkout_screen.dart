@@ -6,6 +6,8 @@ import 'package:intl/intl.dart';
 import '../providers/auth_provider.dart';
 import '../providers/cart_provider.dart';
 import '../providers/order_provider.dart';
+import '../providers/perks_provider.dart';
+import '../models/perk.dart';
 import '../providers/product_provider.dart';
 
 import '../theme/app_colors.dart';
@@ -29,6 +31,11 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   final _addressController = TextEditingController();
 
   String _paymentMethod = 'Card on delivery';
+  String? _rewardCode;
+  String? _validReward(PerksProvider p) =>
+      p.available.any((r) => r.code == _rewardCode) ? _rewardCode : null;
+  int _discount(num subtotal, String? reward) =>
+      reward == 'passport5' ? (subtotal * .05).round() : 0;
 
   String _money(num amount) {
     return '${NumberFormat('#,###', 'en_US').format(amount)} ₸';
@@ -41,6 +48,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     final auth = context.read<AuthProvider>();
 
     _nameController = TextEditingController(text: auth.fullName);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) context.read<PerksProvider>().refresh();
+    });
   }
 
   Future<void> _placeOrder() async {
@@ -48,6 +58,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     final cart = context.read<CartProvider>();
     final orders = context.read<OrderProvider>();
     final products = context.read<ProductProvider>();
+    final reward = _validReward(context.read<PerksProvider>());
 
     if (orders.isPlacingOrder) return;
 
@@ -74,7 +85,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           title: const Text('Confirm your order'),
           content: Text(
             'Place your order for '
-            '${_money(orders.calculateTotal(cart.subtotal))}?\n\n'
+            '${_money(orders.calculateTotal(cart.subtotal) - _discount(cart.subtotal, reward))}?\n\n'
             'This is a demonstration purchase. '
             'No real payment will be collected.',
           ),
@@ -104,6 +115,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       deliveryAddress: _addressController.text,
       paymentMethod: _paymentMethod,
       items: cart.items,
+      rewardCode: reward,
     );
 
     if (orderId == null) return;
@@ -141,8 +153,11 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
     final subtotal = cart.subtotal;
     final delivery = orders.calculateDelivery(subtotal);
-    final total = orders.calculateTotal(subtotal);
-    final charity = orders.calculateCharity(subtotal);
+    final perks = context.watch<PerksProvider>();
+    final reward = _validReward(perks);
+    final discount = _discount(subtotal, reward);
+    final total = orders.calculateTotal(subtotal) - discount;
+    final charity = orders.calculateCharity(subtotal - discount);
 
     final remaining = orders.remainingForFreeDelivery(subtotal);
 
@@ -303,6 +318,39 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
                         const SizedBox(height: 12),
 
+                        if (perks.loading) const LinearProgressIndicator(),
+                        if (perks.error != null)
+                          TextButton(
+                            onPressed: isBusy ? null : perks.refresh,
+                            child: const Text('Unable to load rewards · Retry'),
+                          ),
+                        if (perks.available.isNotEmpty)
+                          DropdownButtonFormField<String>(
+                            key: ValueKey(reward),
+                            initialValue: reward ?? '',
+                            isExpanded: true,
+                            decoration: const InputDecoration(
+                              labelText: 'Apply one reward',
+                            ),
+                            items: [
+                              const DropdownMenuItem(
+                                value: '',
+                                child: Text('No reward'),
+                              ),
+                              for (final r in perks.available)
+                                DropdownMenuItem(
+                                  value: r.code,
+                                  child: Text(
+                                    r.label,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                            ],
+                            onChanged: isBusy
+                                ? null
+                                : (v) => setState(() => _rewardCode = v),
+                          ),
+                        const SizedBox(height: 12),
                         Card(
                           child: Padding(
                             padding: const EdgeInsets.all(16),
@@ -328,7 +376,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                                             const SizedBox(height: 4),
 
                                             Text(
-                                              '${item.grind} · '
+                                              '${item.optionsLabel} · '
                                               '${item.quantity} × '
                                               '${item.product.weight} g',
                                               style: theme.textTheme.bodySmall,
@@ -352,6 +400,13 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                                 ],
 
                                 _priceRow('Subtotal', _money(subtotal)),
+                                if (discount > 0)
+                                  _priceRow('Discount', '-${_money(discount)}'),
+                                if (reward != null && reward != 'passport5')
+                                  _priceRow(
+                                    RewardOffer.labelFor(reward),
+                                    'Free',
+                                  ),
 
                                 _priceRow(
                                   'Delivery',
@@ -448,8 +503,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                                       const SizedBox(height: 6),
 
                                       const Text(
-                                        '10% of your coffee '
-                                        'purchase is allocated '
+                                        '10% of your discounted coffee '
+                                        'subtotal is allocated '
                                         'to our charity initiative '
                                         'at no extra cost.',
                                       ),

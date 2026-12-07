@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../models/product.dart';
+import 'perks_screen.dart';
 import '../providers/cart_provider.dart';
 import '../providers/product_provider.dart';
 import '../theme/app_colors.dart';
@@ -205,6 +206,21 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
 
               const SizedBox(height: 24),
 
+              FreshnessInfo(product: product),
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
+                onPressed: product.isAvailable
+                    ? () => openRefillDialog(
+                        context,
+                        product,
+                        _selectedGrind,
+                        effectiveQuantity > 0 ? effectiveQuantity : 1,
+                      )
+                    : null,
+                icon: const Icon(Icons.autorenew),
+                label: const Text('Set up automatic refill'),
+              ),
+              const SizedBox(height: 24),
               _sectionTitle(context, 'Tasting notes'),
 
               const SizedBox(height: 10),

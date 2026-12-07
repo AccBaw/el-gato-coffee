@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../models/order.dart';
+import '../models/perk.dart';
 import '../theme/app_colors.dart';
 import '../widgets/theme_toggle_button.dart';
 
@@ -101,6 +102,19 @@ class OrderSuccessScreen extends StatelessWidget {
                         _detail(context, 'Items', '${order!.itemCount}'),
 
                         _detail(context, 'Payment', order!.paymentMethod),
+                        if (order!.discountAmount > 0)
+                          _detail(
+                            context,
+                            'Discount',
+                            '-${_money(order!.discountAmount)}',
+                          ),
+                        if (order!.rewardCode != null &&
+                            order!.rewardCode != 'passport5')
+                          _detail(
+                            context,
+                            RewardOffer.labelFor(order!.rewardCode!),
+                            'Free',
+                          ),
 
                         _detail(
                           context,

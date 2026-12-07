@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/passport_provider.dart';
+import '../providers/perks_provider.dart';
 import '../providers/product_provider.dart';
 import '../providers/auth_provider.dart';
 import '../widgets/passport_cover.dart';
@@ -63,10 +64,14 @@ class _PassportCollection extends StatelessWidget {
     final palette = PassportPalette.of(context);
     final ink = palette.ink;
     final catalogue = context.watch<ProductProvider>();
-    final products = [...catalogue.products]
+    final products = [...catalogue.products.where((p) => !p.isMystery)]
       ..sort((a, b) => a.id.compareTo(b.id));
     Future<void> refresh() async {
-      await Future.wait([passport.loadStamps(), catalogue.loadProducts()]);
+      await Future.wait([
+        passport.loadStamps(),
+        catalogue.loadProducts(),
+        context.read<PerksProvider>().refresh(),
+      ]);
     }
 
     return Scaffold(

@@ -2,6 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../models/order.dart';
+import '../models/perk.dart';
+import 'package:provider/provider.dart';
+import '../providers/order_provider.dart';
+import '../providers/passport_provider.dart';
+import '../providers/perks_provider.dart';
+import '../services/perks_service.dart';
 import '../theme/app_colors.dart';
 import '../widgets/theme_toggle_button.dart';
 
@@ -132,7 +138,7 @@ class OrderDetailsScreen extends StatelessWidget {
                                   ),
                                   const SizedBox(height: 4),
                                   Text(
-                                    order.items[i].grind,
+                                    order.items[i].optionsLabel,
                                     style: theme.textTheme.bodySmall,
                                   ),
                                   const SizedBox(height: 4),
@@ -161,6 +167,36 @@ class OrderDetailsScreen extends StatelessWidget {
                 ),
               ),
 
+              if (!order.isDelivered &&
+                  !order.isCancelled &&
+                  order.items.any((i) => i.productId == 10001)) ...[
+                const Text(
+                  'Mystery Box stamps unlock after receipt, so your surprise stays secret.',
+                ),
+                OutlinedButton(
+                  onPressed: () async {
+                    final orders = context.read<OrderProvider>();
+                    final passport = context.read<PassportProvider>();
+                    final perks = context.read<PerksProvider>();
+                    try {
+                      await PerksService().confirmReceived(order.id);
+                      await Future.wait([
+                        orders.loadOrders(),
+                        passport.loadStamps(),
+                        perks.refresh(),
+                      ]);
+                      if (context.mounted) Navigator.of(context).pop();
+                    } catch (e) {
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(
+                          context,
+                        ).showSnackBar(SnackBar(content: Text(e.toString())));
+                      }
+                    }
+                  },
+                  child: const Text('Confirm received (demo)'),
+                ),
+              ],
               const SizedBox(height: 24),
 
               _sectionTitle(
@@ -224,6 +260,17 @@ class OrderDetailsScreen extends StatelessWidget {
                   child: Column(
                     children: [
                       _priceRow('Subtotal', _money(order.subtotal)),
+                      if (order.discountAmount > 0)
+                        _priceRow(
+                          'Discount',
+                          '-${_money(order.discountAmount)}',
+                        ),
+                      if (order.rewardCode != null &&
+                          order.rewardCode != 'passport5')
+                        _priceRow(
+                          RewardOffer.labelFor(order.rewardCode!),
+                          'Free',
+                        ),
                       _priceRow(
                         'Delivery',
                         order.deliveryFee == 0

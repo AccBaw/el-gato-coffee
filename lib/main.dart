@@ -10,6 +10,7 @@ import 'providers/cart_provider.dart';
 import 'providers/favorites_provider.dart';
 import 'providers/order_provider.dart';
 import 'providers/passport_provider.dart';
+import 'providers/perks_provider.dart';
 import 'screens/main_screen.dart';
 import 'screens/reset_password_screen.dart';
 import 'theme/app_theme.dart';
@@ -24,8 +25,19 @@ Future<void> main() async {
   final authProvider = AuthProvider();
   final orderProvider = OrderProvider();
   final passportProvider = PassportProvider();
+  final perksProvider = PerksProvider();
+  String? previousBirthday;
+  String? previousAccount;
   void synchronizeOrders() {
     passportProvider.setUser(authProvider.userId);
+    perksProvider.setUser(authProvider.userId);
+    if (previousAccount == authProvider.userId &&
+        previousBirthday != authProvider.birthday &&
+        authProvider.userId != null) {
+      perksProvider.refresh();
+    }
+    previousAccount = authProvider.userId;
+    previousBirthday = authProvider.birthday;
     orderProvider.setUser(authProvider.userId);
   }
 
@@ -34,7 +46,10 @@ Future<void> main() async {
     final id = orderProvider.confirmedOrderId;
     if (id == lastConfirmation) return;
     lastConfirmation = id;
-    if (id != null) passportProvider.loadStamps();
+    if (id != null) {
+      passportProvider.loadStamps();
+      perksProvider.refresh();
+    }
   });
   authProvider.addListener(synchronizeOrders);
   synchronizeOrders();
@@ -78,6 +93,7 @@ Future<void> main() async {
         ChangeNotifierProvider.value(value: cartProvider),
         ChangeNotifierProvider.value(value: orderProvider),
         ChangeNotifierProvider.value(value: passportProvider),
+        ChangeNotifierProvider.value(value: perksProvider),
       ],
       child: const ElGatoApp(),
     ),

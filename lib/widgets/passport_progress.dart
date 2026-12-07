@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'passport_palette.dart';
+import 'package:provider/provider.dart';
+import '../providers/perks_provider.dart';
 
 class PassportProgress extends StatelessWidget {
   final int collectedCount, totalStamps, totalPurchased;
@@ -15,6 +17,8 @@ class PassportProgress extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = PassportPalette.of(context);
+    final perks = context.watch<PerksProvider>();
+    const codes = ['badge', 'passport5', 'passport_drip', 'passport_merch'];
     final progress = totalStamps == 0
         ? 0.0
         : (collectedCount / totalStamps).clamp(0.0, 1.0).toDouble();
@@ -136,7 +140,11 @@ class PassportProgress extends StatelessWidget {
                               : collectedCount >= milestones[i]
                               ? (i == 0
                                     ? 'Unlocked'
-                                    : 'Milestone reached · redemption coming soon')
+                                    : (perks.redeemed.contains(codes[i])
+                                          ? 'Redeemed'
+                                          : perks.loading || perks.error != null
+                                          ? 'Checking reward status'
+                                          : 'Available at checkout'))
                               : 'Collect ${milestones[i] - collectedCount} more stamp${milestones[i] - collectedCount == 1 ? '' : 's'}',
                           style: TextStyle(color: p.muted, fontSize: 12),
                         ),

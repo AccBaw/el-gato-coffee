@@ -8,6 +8,8 @@ class CoffeeOrder {
   final String deliveryAddress;
   final String paymentMethod;
   final int subtotal;
+  final int discountAmount;
+  final String? rewardCode;
   final int deliveryFee;
   final int total;
   final int charityAmount;
@@ -23,6 +25,8 @@ class CoffeeOrder {
     required this.deliveryAddress,
     required this.paymentMethod,
     required this.subtotal,
+    this.discountAmount = 0,
+    this.rewardCode,
     required this.deliveryFee,
     required this.total,
     required this.charityAmount,
@@ -56,6 +60,8 @@ class CoffeeOrder {
       deliveryAddress: json['delivery_address'] as String,
       paymentMethod: json['payment_method'] as String,
       subtotal: (json['subtotal'] as num).toInt(),
+      discountAmount: (json['discount_amount'] as num?)?.toInt() ?? 0,
+      rewardCode: json['reward_code'] as String?,
       deliveryFee: (json['delivery_fee'] as num).toInt(),
       total: (json['total'] as num).toInt(),
       charityAmount: (json['charity_amount'] as num).toInt(),

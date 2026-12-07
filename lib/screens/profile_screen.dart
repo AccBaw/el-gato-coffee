@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'perks_screen.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
 
@@ -354,6 +355,20 @@ class ProfileScreen extends StatelessWidget {
 
         const SizedBox(height: 24),
 
+        Card(
+          child: ListTile(
+            leading: const Icon(Icons.card_giftcard),
+            title: const Text('Rewards & automatic refill'),
+            subtitle: const Text(
+              'Birthday gifts, Passport rewards and subscriptions',
+            ),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.of(
+              context,
+            ).push(MaterialPageRoute(builder: (_) => const PerksScreen())),
+          ),
+        ),
+        const SizedBox(height: 24),
         Text(
           'Settings',
           style: theme.textTheme.titleLarge?.copyWith(

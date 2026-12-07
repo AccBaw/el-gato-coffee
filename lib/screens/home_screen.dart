@@ -6,6 +6,7 @@ import '../widgets/product_card.dart';
 import '../widgets/roast_filter.dart';
 import '../widgets/empty_state.dart';
 import 'product_details_screen.dart';
+import 'mystery_box_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -70,6 +71,25 @@ class _HomeScreenState extends State<HomeScreen> {
 
                   const SizedBox(height: 20),
 
+                  Card(
+                    child: ListTile(
+                      leading: Image.asset(
+                        'assets/images/perks/mystery_box.png',
+                        width: 76,
+                      ),
+                      title: const Text('Mystery Meow Box'),
+                      subtitle: const Text(
+                        '750g of surprise coffee · 12 900 ₸',
+                      ),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => const MysteryBoxScreen(),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
                   TextField(
                     controller: _searchController,
                     onChanged: provider.setSearchQuery,

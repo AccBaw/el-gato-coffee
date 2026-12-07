@@ -1,4 +1,8 @@
 class Product {
+  static const int mysteryId = 10001;
+  bool get isMystery => id == mysteryId;
+  final DateTime? roastDate;
+  final bool roastDateIsDemo;
   final int id;
   final String name;
   final String country;
@@ -19,6 +23,8 @@ class Product {
 
   const Product({
     required this.id,
+    this.roastDate,
+    this.roastDateIsDemo = false,
     required this.name,
     required this.country,
     required this.region,
@@ -40,6 +46,8 @@ class Product {
   factory Product.fromJson(Map<String, dynamic> json) {
     return Product(
       id: (json['id'] as num).toInt(),
+      roastDate: DateTime.tryParse(json['roast_date']?.toString() ?? ''),
+      roastDateIsDemo: json['roast_date_is_demo'] == true,
       name: json['name'] as String,
       country: json['country'] as String,
       region: json['region'] as String,
@@ -62,6 +70,8 @@ class Product {
   Map<String, dynamic> toJson() {
     return {
       'id': id,
+      'roast_date': roastDate?.toIso8601String().split('T').first,
+      'roast_date_is_demo': roastDateIsDemo,
       'name': name,
       'country': country,
       'region': region,

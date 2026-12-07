@@ -11,6 +11,14 @@ class CartItem {
     required this.quantity,
   });
 
+  String get actualGrind => grind.split('|').first;
+  String get roastPreference =>
+      grind.split('|').length > 1 ? grind.split('|')[1] : 'Surprise me';
+  bool get prioritizeOrigins =>
+      grind.split('|').length > 2 && grind.split('|')[2] == 'true';
+  String get optionsLabel => product.isMystery
+      ? '$actualGrind · $roastPreference${prioritizeOrigins ? " · New origins preferred" : ""}'
+      : grind;
   String get key => '${product.id}_$grind';
   double get subtotal => product.price.toDouble() * quantity;
 
