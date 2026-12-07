@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import '../models/product.dart';
-import '../models/passport_stamp.dart';
+import '../../models/product.dart';
+import '../../models/passport_stamp.dart';
 import 'passport_palette.dart';
 
 class PassportStampCard extends StatelessWidget {

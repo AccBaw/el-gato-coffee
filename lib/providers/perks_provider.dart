@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:uuid/uuid.dart';
+
 import '../models/perk.dart';
 import '../services/perks_service.dart';
 
@@ -14,7 +15,6 @@ class PerksProvider extends ChangeNotifier {
   List<RewardOffer> get available =>
       loading || error != null ? [] : _status?.available ?? [];
   Set<String> get redeemed => _status?.redeemed ?? {};
-  bool get birthdayEligible => _status?.birthday ?? false;
   List<RefillSubscription> get refills => List.unmodifiable(_refills);
   void setUser(String? userId) {
     if (_userId == userId) return;
@@ -77,9 +77,12 @@ class PerksProvider extends ChangeNotifier {
     String grind,
     int quantity,
     int interval,
+    RefillDetails details,
   ) => _mutate(
-    () => _service.createRefill(productId, grind, quantity, interval),
+    () => _service.createRefill(productId, grind, quantity, interval, details),
   );
+  Future<void> updateDetails(String id, RefillDetails details) =>
+      _mutate(() => _service.updateDetails(id, details));
   Future<void> setStatus(String id, String status) =>
       _mutate(() => _service.setStatus(id, status));
   Future<void> simulate(String id) => _mutate(() async {

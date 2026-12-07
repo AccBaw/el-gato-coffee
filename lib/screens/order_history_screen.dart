@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../theme/app_layout.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
@@ -6,8 +7,9 @@ import '../models/order.dart';
 import '../providers/auth_provider.dart';
 import '../providers/order_provider.dart';
 import '../theme/app_colors.dart';
-import '../widgets/theme_toggle_button.dart';
-
+import '../widgets/checkout/order_summary_widgets.dart';
+import '../utils/currency_format.dart';
+import '../widgets/common/theme_toggle_button.dart';
 import 'order_details_screen.dart';
 
 class OrderHistoryScreen extends StatefulWidget {
@@ -27,25 +29,6 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
 
       context.read<OrderProvider>().loadOrders();
     });
-  }
-
-  String _money(num amount) {
-    return '${NumberFormat('#,###', 'en_US').format(amount)} ₸';
-  }
-
-  Color _statusColor(String status) {
-    switch (status) {
-      case 'Delivered':
-        return Colors.green;
-      case 'Cancelled':
-        return Colors.red;
-      case 'Preparing':
-        return Colors.orange;
-      case 'Shipped':
-        return Colors.blue;
-      default:
-        return AppColors.lavender;
-    }
   }
 
   @override
@@ -94,7 +77,9 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
             )
           : Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 750),
+                constraints: const BoxConstraints(
+                  maxWidth: AppLayout.detailWidth,
+                ),
                 child: RefreshIndicator(
                   onRefresh: () {
                     return context.read<OrderProvider>().loadOrders();
@@ -178,7 +163,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                   child: _stat(
                     context,
                     Icons.favorite_outline,
-                    _money(provider.totalCharity),
+                    formatKzt(provider.totalCharity),
                     'Cat charity',
                   ),
                 ),
@@ -190,7 +175,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                 const Expanded(child: Text('Total order value')),
                 Flexible(
                   child: Text(
-                    _money(provider.totalSpent),
+                    formatKzt(provider.totalSpent),
                     textAlign: TextAlign.right,
                     style: theme.textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w800,
@@ -236,7 +221,6 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
 
   Widget _orderCard(BuildContext context, CoffeeOrder order) {
     final theme = Theme.of(context);
-    final statusColor = _statusColor(order.status);
 
     return Card(
       clipBehavior: Clip.antiAlias,
@@ -273,24 +257,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                     ),
                   ),
                   const SizedBox(width: 8),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      color: statusColor.withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Text(
-                      order.status,
-                      style: TextStyle(
-                        color: statusColor,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ),
+                  OrderStatusBadge(order.status),
                 ],
               ),
 
@@ -318,12 +285,12 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                 children: [
                   Expanded(
                     child: Text(
-                      '${order.itemCount} packages',
+                      '${order.itemCount} ${order.itemCount == 1 ? 'package' : 'packages'}',
                       style: theme.textTheme.bodySmall,
                     ),
                   ),
                   Text(
-                    _money(order.total),
+                    formatKzt(order.total),
                     style: theme.textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w800,
                     ),

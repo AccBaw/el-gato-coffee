@@ -43,8 +43,6 @@ class CoffeeOrder {
     return items.fold<int>(0, (sum, item) => sum + item.quantity);
   }
 
-  bool get hasFreeDelivery => deliveryFee == 0;
-
   bool get isDelivered => status == 'Delivered';
 
   bool get isCancelled => status == 'Cancelled';

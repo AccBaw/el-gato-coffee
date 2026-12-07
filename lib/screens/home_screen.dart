@@ -1,12 +1,13 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/product_provider.dart';
-import '../widgets/product_card.dart';
-import '../widgets/roast_filter.dart';
-import '../widgets/empty_state.dart';
-import 'product_details_screen.dart';
-import 'mystery_box_screen.dart';
+import '../widgets/catalogue/catalogue_products.dart';
+import '../utils/catalogue_filter.dart';
+import '../widgets/catalogue/roast_filter.dart';
+import '../widgets/common/empty_state.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -17,6 +18,7 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   late final TextEditingController _searchController;
+  Timer? _debounce;
 
   @override
   void initState() {
@@ -29,11 +31,25 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   void dispose() {
+    _debounce?.cancel();
     _searchController.dispose();
     super.dispose();
   }
 
+  void _search(String query) {
+    _debounce?.cancel();
+    setState(() {});
+    if (query.isEmpty) {
+      context.read<ProductProvider>().setSearchQuery('');
+      return;
+    }
+    _debounce = Timer(const Duration(milliseconds: 300), () {
+      if (mounted) context.read<ProductProvider>().setSearchQuery(query);
+    });
+  }
+
   void _clearFilters() {
+    _debounce?.cancel();
     _searchController.clear();
 
     context.read<ProductProvider>().clearFilters();
@@ -47,6 +63,10 @@ class _HomeScreenState extends State<HomeScreen> {
     final theme = Theme.of(context);
 
     final products = provider.filteredProducts;
+    final comingSoon =
+        showComingSoon(provider.selectedRoast, _searchController.text)
+        ? provider.selectedRoast
+        : null;
 
     return RefreshIndicator(
       onRefresh: provider.loadProducts,
@@ -71,39 +91,24 @@ class _HomeScreenState extends State<HomeScreen> {
 
                   const SizedBox(height: 20),
 
-                  Card(
-                    child: ListTile(
-                      leading: Image.asset(
-                        'assets/images/perks/mystery_box.png',
-                        width: 76,
-                      ),
-                      title: const Text('Mystery Meow Box'),
-                      subtitle: const Text(
-                        '750g of surprise coffee · 12 900 ₸',
-                      ),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => const MysteryBoxScreen(),
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
                   TextField(
                     controller: _searchController,
-                    onChanged: provider.setSearchQuery,
+                    onChanged: _search,
+                    onSubmitted: (value) {
+                      _debounce?.cancel();
+                      provider.setSearchQuery(value);
+                    },
                     textInputAction: TextInputAction.search,
                     decoration: InputDecoration(
-                      hintText: 'Search coffee...',
+                      hintText: 'Search products...',
                       prefixIcon: const Icon(Icons.search_rounded),
-                      suffixIcon: provider.searchQuery.isNotEmpty
+                      suffixIcon: _searchController.text.isNotEmpty
                           ? IconButton(
                               tooltip: 'Clear search',
                               onPressed: () {
                                 _searchController.clear();
 
-                                provider.setSearchQuery('');
+                                _search('');
                               },
                               icon: const Icon(Icons.close_rounded),
                             )
@@ -133,7 +138,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     children: [
                       Expanded(
                         child: Text(
-                          'Explore our coffees',
+                          'Explore our collection',
                           style: theme.textTheme.titleLarge?.copyWith(
                             fontWeight: FontWeight.w900,
                           ),
@@ -141,7 +146,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                       if (!provider.isLoading)
                         Text(
-                          '${products.length} coffees',
+                          '${products.length} products',
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: theme.colorScheme.onSurfaceVariant,
                           ),
@@ -150,7 +155,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
 
                   if (provider.selectedRoast != 'All' ||
-                      provider.searchQuery.isNotEmpty)
+                      _searchController.text.isNotEmpty)
                     Align(
                       alignment: Alignment.centerLeft,
                       child: TextButton.icon(
@@ -188,7 +193,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 },
               ),
             )
-          else if (products.isEmpty)
+          else if (products.isEmpty && comingSoon == null)
             SliverToBoxAdapter(
               child: EmptyState(
                 icon: Icons.search_off_rounded,
@@ -199,50 +204,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             )
           else
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(18, 0, 18, 24),
-              sliver: SliverLayoutBuilder(
-                builder: (context, constraints) {
-                  final width = constraints.crossAxisExtent;
-
-                  final columns = width >= 900
-                      ? 4
-                      : width >= 600
-                      ? 3
-                      : width < 290
-                      ? 1
-                      : 2;
-
-                  return SliverGrid(
-                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: columns,
-                      crossAxisSpacing: 12,
-                      mainAxisSpacing: 12,
-                      mainAxisExtent: width >= 600 ? 350 : 330,
-                    ),
-                    delegate: SliverChildBuilderDelegate((context, index) {
-                      final product = products[index];
-
-                      return ProductCard(
-                        key: ValueKey(product.id),
-                        product: product,
-                        onTap: () {
-                          FocusScope.of(context).unfocus();
-
-                          Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (context) {
-                                return ProductDetailsScreen(product: product);
-                              },
-                            ),
-                          );
-                        },
-                      );
-                    }, childCount: products.length),
-                  );
-                },
-              ),
-            ),
+            CatalogueProducts(products: products, comingSoon: comingSoon),
         ],
       ),
     );

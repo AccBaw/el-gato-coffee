@@ -20,15 +20,24 @@ class PerksService {
     String grind,
     int quantity,
     int interval,
+    RefillDetails details,
   ) async {
     await _client.rpc(
-      'create_refill',
+      'create_refill_with_details',
       params: {
         'p_product_id': productId,
         'p_grind': grind,
         'p_quantity': quantity,
         'p_interval': interval,
+        ...details.toRpc(),
       },
+    );
+  }
+
+  Future<void> updateDetails(String id, RefillDetails details) async {
+    await _client.rpc(
+      'update_refill_details',
+      params: {'p_id': id, ...details.toRpc()},
     );
   }
 

@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../providers/theme_provider.dart';
-import '../theme/app_colors.dart';
+import '../../providers/theme_provider.dart';
+import '../../theme/app_colors.dart';
+import 'theme_toggle_button.dart';
 
 class AppHeader extends StatelessWidget implements PreferredSizeWidget {
   const AppHeader({super.key});
@@ -61,20 +62,7 @@ class AppHeader extends StatelessWidget implements PreferredSizeWidget {
               color: isDark ? AppColors.darkCard : AppColors.sand,
               shape: BoxShape.circle,
             ),
-            child: IconButton(
-              tooltip: isDark ? 'Switch to light mode' : 'Switch to dark mode',
-              onPressed: () {
-                themeProvider.toggleTheme();
-              },
-              icon: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 250),
-                child: Icon(
-                  isDark ? Icons.dark_mode_rounded : Icons.light_mode_rounded,
-                  key: ValueKey(isDark),
-                  color: isDark ? AppColors.honey : AppColors.plum,
-                ),
-              ),
-            ),
+            child: const ThemeToggleButton(),
           ),
         ),
       ],

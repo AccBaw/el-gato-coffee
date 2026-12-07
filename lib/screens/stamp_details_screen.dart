@@ -1,8 +1,10 @@
+import '../widgets/common/theme_toggle_button.dart';
 import 'package:flutter/material.dart';
+import '../theme/app_layout.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../models/product.dart';
-import '../widgets/passport_palette.dart';
+import '../widgets/passport/passport_palette.dart';
 import '../providers/passport_provider.dart';
 import 'product_details_screen.dart';
 
@@ -21,13 +23,16 @@ class StampDetailsScreen extends StatelessWidget {
         title: const Text('Passport stamp'),
         backgroundColor: palette.header,
         foregroundColor: palette.headerText,
+        actions: const [ThemeToggleButton()],
       ),
       backgroundColor: palette.background,
       body: SafeArea(
         child: SingleChildScrollView(
           child: Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 500),
+              constraints: const BoxConstraints(
+                maxWidth: AppLayout.detailWidth,
+              ),
               child: Padding(
                 padding: const EdgeInsets.all(20),
                 child: Column(

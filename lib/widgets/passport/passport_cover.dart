@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'passport_palette.dart';
 
 class PassportCover extends StatelessWidget {
   final VoidCallback onOpen;
@@ -18,6 +19,7 @@ class PassportCover extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final palette = PassportPalette.of(context);
 
     return Center(
       child: ConstrainedBox(
@@ -32,6 +34,7 @@ class PassportCover extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: theme.textTheme.headlineSmall?.copyWith(
                   fontWeight: FontWeight.w900,
+                  color: palette.ink,
                 ),
               ),
 
@@ -40,7 +43,9 @@ class PassportCover extends StatelessWidget {
               Text(
                 'Explore the world, one coffee at a time.',
                 textAlign: TextAlign.center,
-                style: theme.textTheme.bodyMedium,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: palette.muted,
+                ),
               ),
 
               const SizedBox(height: 24),
@@ -54,7 +59,9 @@ class PassportCover extends StatelessWidget {
                     tag: 'catventure_passport',
                     child: Image.asset(
                       'assets/images/perks/passport_cover.png',
-                      height: 340,
+                      height: (MediaQuery.sizeOf(context).width * .85)
+                          .clamp(220.0, 400.0)
+                          .toDouble(),
                       fit: BoxFit.contain,
                       filterQuality: FilterQuality.high,
                     ),
@@ -71,6 +78,7 @@ class PassportCover extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: theme.textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.w700,
+                  color: palette.ink,
                 ),
               ),
 

@@ -1,5 +1,6 @@
-import '../widgets/theme_toggle_button.dart';
+import '../widgets/common/theme_toggle_button.dart';
 import 'package:flutter/material.dart';
+import '../theme/app_layout.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/auth_provider.dart';
@@ -50,9 +51,10 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
 
       body: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 460),
+          constraints: const BoxConstraints(maxWidth: AppLayout.formWidth),
 
           child: ListView(
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             padding: const EdgeInsets.all(24),
             children: [
               Center(

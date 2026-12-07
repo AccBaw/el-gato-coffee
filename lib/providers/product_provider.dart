@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../models/product.dart';
+import '../utils/catalogue_filter.dart';
 import '../services/product_service.dart';
 
 class ProductProvider extends ChangeNotifier {
@@ -20,31 +21,8 @@ class ProductProvider extends ChangeNotifier {
   String get selectedRoast => _selectedRoast;
   String get searchQuery => _searchQuery;
 
-  List<Product> get featuredProducts {
-    return _products
-        .where((product) => product.isFeatured && !product.isMystery)
-        .toList();
-  }
-
-  List<Product> get filteredProducts {
-    final query = _searchQuery.trim().toLowerCase();
-
-    return _products.where((product) {
-      final matchesRoast =
-          _selectedRoast == 'All' || product.roast == _selectedRoast;
-
-      final matchesSearch =
-          query.isEmpty ||
-          product.name.toLowerCase().contains(query) ||
-          product.country.toLowerCase().contains(query) ||
-          product.region.toLowerCase().contains(query) ||
-          product.tastingNotes.any(
-            (note) => note.toLowerCase().contains(query),
-          );
-
-      return !product.isMystery && matchesRoast && matchesSearch;
-    }).toList();
-  }
+  List<Product> get filteredProducts =>
+      filterCatalogue(_products, _selectedRoast, _searchQuery);
 
   Future<void> loadProducts() async {
     if (_isLoading) return;
@@ -64,11 +42,13 @@ class ProductProvider extends ChangeNotifier {
   }
 
   void setRoast(String roast) {
+    if (_selectedRoast == roast) return;
     _selectedRoast = roast;
     notifyListeners();
   }
 
   void setSearchQuery(String query) {
+    if (_searchQuery == query) return;
     _searchQuery = query;
     notifyListeners();
   }

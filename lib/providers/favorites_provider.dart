@@ -32,8 +32,6 @@ class FavoritesProvider extends ChangeNotifier {
 
   int get count => _favoriteIds.length;
 
-  Set<String> get favoriteIds => Set.unmodifiable(_favoriteIds);
-
   bool isFavorite(Product product) {
     return _favoriteIds.contains(product.id.toString());
   }
@@ -66,16 +64,8 @@ class FavoritesProvider extends ChangeNotifier {
     await _saveFavorites();
   }
 
-  Future<void> removeFavorite(Product product) async {
-    _favoriteIds.remove(product.id.toString());
-
-    notifyListeners();
-    await _saveFavorites();
-  }
-
   Future<void> clearFavorites() async {
     _favoriteIds.clear();
-
     notifyListeners();
     await _saveFavorites();
   }

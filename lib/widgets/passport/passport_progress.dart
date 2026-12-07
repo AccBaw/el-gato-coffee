@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'passport_palette.dart';
 import 'package:provider/provider.dart';
-import '../providers/perks_provider.dart';
+import '../../providers/perks_provider.dart';
 
 class PassportProgress extends StatelessWidget {
   final int collectedCount, totalStamps, totalPurchased;

@@ -7,6 +7,8 @@ import 'package:uuid/uuid.dart';
 import '../models/cart_item.dart';
 import '../models/order.dart';
 import '../services/order_service.dart';
+import '../utils/order_request_errors.dart';
+import '../utils/order_pricing.dart' as pricing;
 
 class OrderProvider extends ChangeNotifier {
   final OrderService _service = OrderService();
@@ -32,10 +34,10 @@ class OrderProvider extends ChangeNotifier {
 
   int _sessionVersion = 0;
 
-  static const int standardDeliveryFee = 1500;
-  static const int freeDeliveryThreshold = 15000;
+  static const int standardDeliveryFee = pricing.standardDeliveryFee;
+  static const int freeDeliveryThreshold = pricing.freeDeliveryThreshold;
 
-  static const double charityRate = 0.10;
+  static const double charityRate = pricing.charityRate;
 
   List<CoffeeOrder> get orders => List.unmodifiable(_orders);
 
@@ -69,33 +71,11 @@ class OrderProvider extends ChangeNotifier {
         .fold<int>(0, (sum, order) => sum + order.charityAmount);
   }
 
-  int calculateDelivery(num subtotal) {
-    if (subtotal <= 0) {
-      return 0;
-    }
-
-    if (subtotal >= freeDeliveryThreshold) {
-      return 0;
-    }
-
-    return standardDeliveryFee;
-  }
-
-  int calculateTotal(num subtotal) {
-    return subtotal.round() + calculateDelivery(subtotal);
-  }
-
-  int calculateCharity(num subtotal) {
-    return (subtotal * charityRate).round();
-  }
-
-  int remainingForFreeDelivery(num subtotal) {
-    if (subtotal >= freeDeliveryThreshold) {
-      return 0;
-    }
-
-    return (freeDeliveryThreshold - subtotal).ceil();
-  }
+  int calculateDelivery(num subtotal) => pricing.deliveryFeeFor(subtotal);
+  int calculateTotal(num subtotal) => pricing.checkoutTotal(subtotal, null);
+  int calculateCharity(num subtotal) => pricing.charityFor(subtotal);
+  int remainingForFreeDelivery(num subtotal) =>
+      pricing.remainingForFreeDelivery(subtotal);
 
   void setUser(String? userId) {
     if (_userId == userId) return;
@@ -305,7 +285,7 @@ class OrderProvider extends ChangeNotifier {
     } catch (e) {
       if (version != _sessionVersion) return null;
 
-      if (e is PostgrestException && e.code == 'P0001') {
+      if (e is PostgrestException && isRejectedOrderCode(e.code)) {
         _pendingRequestId = null;
         _pendingRequestSignature = null;
       }
@@ -326,25 +306,16 @@ class OrderProvider extends ChangeNotifier {
     return _service.fetchOrderById(orderId);
   }
 
-  void clearCheckoutError() {
-    if (_checkoutError == null) return;
-
-    _checkoutError = null;
-
-    notifyListeners();
-  }
-
-  void clearConfirmation() {
-    _latestOrder = null;
-    _confirmedOrderId = null;
-    _checkoutError = null;
-
-    notifyListeners();
-  }
-
   String _formatError(Object error) {
     if (error is PostgrestException) {
-      return error.message;
+      if (error.code == '23514') {
+        return 'The order could not be accepted. Review your items and reward, then retry.';
+      }
+      if (error.code == 'P0001') return error.message;
+      if (isRejectedOrderCode(error.code)) {
+        return 'The order was rejected. Check your details and try again.';
+      }
+      return 'Unable to confirm the order. Retry with the same order details.';
     }
 
     if (error is AuthException) {

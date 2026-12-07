@@ -32,20 +32,11 @@ class PassportProvider extends ChangeNotifier {
 
   int get collectedCount => _stamps.length;
 
-  int get remainingCount =>
-      (totalStamps - collectedCount).clamp(0, totalStamps).toInt();
-
-  bool get isComplete => collectedCount >= totalStamps;
-
   double get progress =>
       (collectedCount / totalStamps).clamp(0.0, 1.0).toDouble();
 
   int get totalPurchased {
     return _stamps.fold<int>(0, (sum, stamp) => sum + stamp.totalPurchased);
-  }
-
-  bool isCollected(int productId) {
-    return _stamps.any((stamp) => stamp.productId == productId);
   }
 
   PassportStamp? getStamp(int productId) {

@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/cart_item.dart';
 import '../models/product.dart';
+import '../utils/mystery_capacity.dart';
 
 class CartProvider extends ChangeNotifier {
   final SharedPreferences _prefs;
@@ -69,6 +70,19 @@ class CartProvider extends ChangeNotifier {
       .where((item) => item.product.id == product.id)
       .fold<int>(0, (sum, item) => sum + item.quantity);
 
+  bool canAddMysteryBoxes(int extra) {
+    final box = _catalogue[Product.mysteryId];
+    if (box == null) return false;
+    final boxes = quantityForProduct(box) + extra;
+    return boxes <= box.stock &&
+        canFillMysteryBoxes(
+          _catalogue.values
+              .where((p) => !p.isMystery)
+              .map((p) => p.stock - quantityForProduct(p)),
+          boxes,
+        );
+  }
+
   void synchronizeProducts(List<Product> products) {
     _catalogue
       ..clear()
@@ -97,7 +111,7 @@ class CartProvider extends ChangeNotifier {
         quantityForProduct(latest) + quantity > latest.stock) {
       return false;
     }
-    if (latest.isMystery && quantityForProduct(latest) + quantity > 10) {
+    if (latest.isMystery && !canAddMysteryBoxes(quantity)) {
       return false;
     }
     if (latest.isMystery &&
@@ -133,7 +147,7 @@ class CartProvider extends ChangeNotifier {
     final latest = _catalogue[item.product.id];
     if (latest == null ||
         quantityForProduct(latest) >= latest.stock ||
-        (latest.isMystery && quantityForProduct(latest) >= 10)) {
+        (latest.isMystery && !canAddMysteryBoxes(1))) {
       return false;
     }
     _items[index] = item.copyWith(product: latest, quantity: item.quantity + 1);

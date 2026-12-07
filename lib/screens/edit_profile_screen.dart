@@ -4,7 +4,9 @@ import 'package:intl/intl.dart';
 
 import '../providers/auth_provider.dart';
 import '../theme/app_colors.dart';
-import '../widgets/theme_toggle_button.dart';
+import '../theme/app_layout.dart';
+import '../utils/contact_validation.dart';
+import '../widgets/common/theme_toggle_button.dart';
 
 class EditProfileScreen extends StatefulWidget {
   const EditProfileScreen({super.key});
@@ -92,122 +94,113 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         actions: const [ThemeToggleButton()],
       ),
 
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 500),
-
-          child: ListView(
-            padding: const EdgeInsets.all(24),
-            children: [
-              Center(
-                child: Image.asset(
-                  'assets/images/branding/app_icon.png',
-                  width: 100,
-                  height: 100,
-                  fit: BoxFit.contain,
-                ),
+      body: CenteredScrollContent(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(
+              child: Image.asset(
+                'assets/images/branding/app_icon.png',
+                width: 100,
+                height: 100,
+                fit: BoxFit.contain,
               ),
+            ),
 
-              const SizedBox(height: 24),
+            const SizedBox(height: 24),
 
-              Form(
-                key: _formKey,
-                child: Column(
-                  children: [
-                    TextFormField(
-                      controller: _nameController,
-                      enabled: !auth.isLoading,
-                      textCapitalization: TextCapitalization.words,
-                      decoration: const InputDecoration(
-                        labelText: 'Full name',
-                        prefixIcon: Icon(Icons.person_outline),
-                      ),
-                      validator: (value) {
-                        if ((value?.trim().length ?? 0) < 2) {
-                          return 'Enter your name';
-                        }
-
-                        return null;
-                      },
+            Form(
+              key: _formKey,
+              child: Column(
+                children: [
+                  TextFormField(
+                    controller: _nameController,
+                    enabled: !auth.isLoading,
+                    textCapitalization: TextCapitalization.words,
+                    decoration: const InputDecoration(
+                      labelText: 'Full name',
+                      prefixIcon: Icon(Icons.person_outline),
                     ),
+                    validator: validateCustomerName,
+                  ),
 
-                    const SizedBox(height: 16),
+                  const SizedBox(height: 16),
 
-                    InputDecorator(
-                      decoration: const InputDecoration(
-                        labelText: 'Email address',
-                        prefixIcon: Icon(Icons.email_outlined),
-                      ),
-                      child: Text(auth.email),
+                  InputDecorator(
+                    decoration: const InputDecoration(
+                      labelText: 'Email address',
+                      prefixIcon: Icon(Icons.email_outlined),
                     ),
+                    child: Text(auth.email),
+                  ),
 
-                    const SizedBox(height: 20),
+                  const SizedBox(height: 20),
 
-                    InkWell(
-                      borderRadius: BorderRadius.circular(16),
-                      onTap: auth.isLoading ? null : _selectBirthday,
-                      child: InputDecorator(
-                        decoration: InputDecoration(
-                          labelText: 'Birthday',
-                          prefixIcon: const Icon(Icons.cake_outlined),
-                          suffixIcon: _birthday == null
-                              ? const Icon(Icons.calendar_month_outlined)
-                              : IconButton(
-                                  tooltip: 'Remove birthday',
-                                  onPressed: auth.isLoading
-                                      ? null
-                                      : () {
-                                          setState(() {
-                                            _birthday = null;
-                                          });
-                                        },
-                                  icon: const Icon(Icons.close),
-                                ),
-                        ),
-                        child: Text(
-                          _birthday == null
-                              ? 'Select your birthday'
-                              : DateFormat('dd MMMM yyyy').format(_birthday!),
-                        ),
+                  InkWell(
+                    borderRadius: BorderRadius.circular(16),
+                    onTap: auth.isLoading ? null : _selectBirthday,
+                    child: InputDecorator(
+                      decoration: InputDecoration(
+                        labelText: 'Birthday',
+                        prefixIcon: const Icon(Icons.cake_outlined),
+                        suffixIcon: _birthday == null
+                            ? const Icon(Icons.calendar_month_outlined)
+                            : IconButton(
+                                tooltip: 'Remove birthday',
+                                onPressed: auth.isLoading
+                                    ? null
+                                    : () {
+                                        setState(() {
+                                          _birthday = null;
+                                        });
+                                      },
+                                icon: const Icon(Icons.close),
+                              ),
+                      ),
+                      child: Text(
+                        _birthday == null
+                            ? 'Select your birthday'
+                            : DateFormat('dd MMMM yyyy').format(_birthday!),
                       ),
                     ),
+                  ),
 
-                    const SizedBox(height: 10),
+                  const SizedBox(height: 10),
 
-                    Text(
-                      'Add your birthday to receive '
-                      'special birthday perks.',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
+                  Text(
+                    'Receive one birthday gift each year during your birthday month.',
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
+            ),
 
-              if (auth.error != null) ...[
-                const SizedBox(height: 20),
+            if (auth.error != null) ...[
+              const SizedBox(height: 20),
 
-                Text(
-                  auth.error!,
-                  style: TextStyle(color: theme.colorScheme.error),
-                ),
-              ],
-
-              const SizedBox(height: 28),
-
-              FilledButton.icon(
-                onPressed: auth.isLoading ? null : _save,
-                icon: const Icon(Icons.check_rounded),
-                label: Text(auth.isLoading ? 'Saving...' : 'Save changes'),
-                style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.honey,
-                  foregroundColor: AppColors.plum,
-                  minimumSize: const Size(double.infinity, 54),
-                ),
+              Text(
+                auth.error!,
+                style: TextStyle(color: theme.colorScheme.error),
               ),
             ],
-          ),
+
+            const SizedBox(height: 28),
+
+            FilledButton.icon(
+              onPressed: auth.isLoading ? null : _save,
+              icon: const Icon(Icons.check_rounded),
+              label: Text(auth.isLoading ? 'Saving...' : 'Save changes'),
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.honey,
+                foregroundColor: AppColors.plum,
+                minimumSize: const Size(double.infinity, 54),
+              ),
+            ),
+          ],
         ),
       ),
     );

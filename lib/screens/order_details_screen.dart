@@ -1,39 +1,24 @@
 import 'package:flutter/material.dart';
+import '../theme/app_layout.dart';
 import 'package:intl/intl.dart';
+import 'package:provider/provider.dart';
 
 import '../models/order.dart';
 import '../models/perk.dart';
-import 'package:provider/provider.dart';
+import '../models/product.dart';
 import '../providers/order_provider.dart';
 import '../providers/passport_provider.dart';
 import '../providers/perks_provider.dart';
 import '../services/perks_service.dart';
 import '../theme/app_colors.dart';
-import '../widgets/theme_toggle_button.dart';
+import '../utils/currency_format.dart';
+import '../widgets/checkout/order_summary_widgets.dart';
+import '../widgets/common/theme_toggle_button.dart';
 
 class OrderDetailsScreen extends StatelessWidget {
   final CoffeeOrder order;
 
   const OrderDetailsScreen({super.key, required this.order});
-
-  String _money(num amount) {
-    return '${NumberFormat('#,###', 'en_US').format(amount)} ₸';
-  }
-
-  Color _statusColor() {
-    switch (order.status) {
-      case 'Delivered':
-        return Colors.green;
-      case 'Cancelled':
-        return Colors.red;
-      case 'Preparing':
-        return Colors.orange;
-      case 'Shipped':
-        return Colors.blue;
-      default:
-        return AppColors.lavender;
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -46,7 +31,7 @@ class OrderDetailsScreen extends StatelessWidget {
       ),
       body: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 650),
+          constraints: const BoxConstraints(maxWidth: AppLayout.detailWidth),
           child: ListView(
             padding: const EdgeInsets.all(20),
             children: [
@@ -70,23 +55,7 @@ class OrderDetailsScreen extends StatelessWidget {
                         style: theme.textTheme.bodySmall,
                       ),
                       const SizedBox(height: 14),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 8,
-                        ),
-                        decoration: BoxDecoration(
-                          color: _statusColor().withValues(alpha: 0.15),
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        child: Text(
-                          order.status,
-                          style: TextStyle(
-                            color: _statusColor(),
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
+                      OrderStatusBadge(order.status),
                     ],
                   ),
                 ),
@@ -94,8 +63,7 @@ class OrderDetailsScreen extends StatelessWidget {
 
               const SizedBox(height: 24),
 
-              _sectionTitle(
-                context,
+              const OrderSectionTitle(
                 'Your coffee',
                 Icons.shopping_bag_outlined,
               ),
@@ -144,7 +112,7 @@ class OrderDetailsScreen extends StatelessWidget {
                                   const SizedBox(height: 4),
                                   Text(
                                     '${order.items[i].quantity} × '
-                                    '${_money(order.items[i].unitPrice)}',
+                                    '${formatKzt(order.items[i].unitPrice)}',
                                     style: theme.textTheme.bodySmall,
                                   ),
                                 ],
@@ -152,7 +120,7 @@ class OrderDetailsScreen extends StatelessWidget {
                             ),
                             const SizedBox(width: 10),
                             Text(
-                              _money(order.items[i].subtotal),
+                              formatKzt(order.items[i].subtotal),
                               style: const TextStyle(
                                 fontWeight: FontWeight.w700,
                               ),
@@ -167,12 +135,17 @@ class OrderDetailsScreen extends StatelessWidget {
                 ),
               ),
 
-              if (!order.isDelivered &&
-                  !order.isCancelled &&
-                  order.items.any((i) => i.productId == 10001)) ...[
-                const Text(
-                  'Mystery Box stamps unlock after receipt, so your surprise stays secret.',
-                ),
+              if (const [
+                'Confirmed',
+                'Preparing',
+                'Shipped',
+              ].contains(order.status)) ...[
+                const SizedBox(height: 16),
+                if (order.items.any((i) => i.productId == Product.mysteryId))
+                  const Text(
+                    'Mystery Box stamps unlock after receipt, so your surprise stays secret.',
+                  ),
+                const SizedBox(height: 8),
                 OutlinedButton(
                   onPressed: () async {
                     final orders = context.read<OrderProvider>();
@@ -199,8 +172,7 @@ class OrderDetailsScreen extends StatelessWidget {
               ],
               const SizedBox(height: 24),
 
-              _sectionTitle(
-                context,
+              const OrderSectionTitle(
                 'Delivery information',
                 Icons.local_shipping_outlined,
               ),
@@ -246,8 +218,7 @@ class OrderDetailsScreen extends StatelessWidget {
 
               const SizedBox(height: 24),
 
-              _sectionTitle(
-                context,
+              const OrderSectionTitle(
                 'Payment summary',
                 Icons.receipt_long_outlined,
               ),
@@ -259,26 +230,30 @@ class OrderDetailsScreen extends StatelessWidget {
                   padding: const EdgeInsets.all(20),
                   child: Column(
                     children: [
-                      _priceRow('Subtotal', _money(order.subtotal)),
+                      OrderPriceRow('Subtotal', formatKzt(order.subtotal)),
                       if (order.discountAmount > 0)
-                        _priceRow(
+                        OrderPriceRow(
                           'Discount',
-                          '-${_money(order.discountAmount)}',
+                          '-${formatKzt(order.discountAmount)}',
                         ),
                       if (order.rewardCode != null &&
                           order.rewardCode != 'passport5')
-                        _priceRow(
+                        OrderPriceRow(
                           RewardOffer.labelFor(order.rewardCode!),
                           'Free',
                         ),
-                      _priceRow(
+                      OrderPriceRow(
                         'Delivery',
                         order.deliveryFee == 0
                             ? 'Free'
-                            : _money(order.deliveryFee),
+                            : formatKzt(order.deliveryFee),
                       ),
                       const Divider(height: 24),
-                      _priceRow('Total', _money(order.total), emphasized: true),
+                      OrderPriceRow(
+                        'Total',
+                        formatKzt(order.total),
+                        emphasized: true,
+                      ),
                     ],
                   ),
                 ),
@@ -287,40 +262,10 @@ class OrderDetailsScreen extends StatelessWidget {
               const SizedBox(height: 16),
 
               if (!order.isCancelled)
-                Card(
-                  color: AppColors.lavender.withValues(alpha: 0.15),
-                  child: Padding(
-                    padding: const EdgeInsets.all(20),
-                    child: Row(
-                      children: [
-                        const Icon(
-                          Icons.favorite_rounded,
-                          color: AppColors.lavender,
-                          size: 32,
-                        ),
-                        const SizedBox(width: 16),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Coffee with a cause',
-                                style: theme.textTheme.titleMedium?.copyWith(
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                              const SizedBox(height: 6),
-                              Text(
-                                '${_money(order.charityAmount)} '
-                                'allocated to our cat charity '
-                                'initiative.',
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+                CharityCard(
+                  amount: order.charityAmount,
+                  message:
+                      'Allocated to our cat charity initiative at no extra cost.',
                 ),
 
               const SizedBox(height: 20),
@@ -337,23 +282,6 @@ class OrderDetailsScreen extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-
-  Widget _sectionTitle(BuildContext context, String title, IconData icon) {
-    return Row(
-      children: [
-        Icon(icon, color: AppColors.lavender),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Text(
-            title,
-            style: Theme.of(
-              context,
-            ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
-          ),
-        ),
-      ],
     );
   }
 
@@ -379,36 +307,6 @@ class OrderDetailsScreen extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-
-  Widget _priceRow(String label, String value, {bool emphasized = false}) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              label,
-              style: TextStyle(
-                fontSize: emphasized ? 18 : 14,
-                fontWeight: emphasized ? FontWeight.w800 : FontWeight.w500,
-              ),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Flexible(
-            child: Text(
-              value,
-              textAlign: TextAlign.right,
-              style: TextStyle(
-                fontSize: emphasized ? 22 : 14,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

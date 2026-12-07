@@ -1,18 +1,19 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import '../theme/app_layout.dart';
 import 'package:provider/provider.dart';
-import 'package:intl/intl.dart';
 
+import '../models/perk.dart';
 import '../providers/auth_provider.dart';
 import '../providers/cart_provider.dart';
 import '../providers/order_provider.dart';
 import '../providers/perks_provider.dart';
-import '../models/perk.dart';
 import '../providers/product_provider.dart';
-
 import '../theme/app_colors.dart';
-import '../widgets/theme_toggle_button.dart';
-
+import '../utils/currency_format.dart';
+import '../utils/order_pricing.dart';
+import '../widgets/checkout/contact_fields.dart';
+import '../widgets/checkout/order_summary_widgets.dart';
+import '../widgets/common/theme_toggle_button.dart';
 import 'order_success_screen.dart';
 
 class CheckoutScreen extends StatefulWidget {
@@ -34,12 +35,6 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   String? _rewardCode;
   String? _validReward(PerksProvider p) =>
       p.available.any((r) => r.code == _rewardCode) ? _rewardCode : null;
-  int _discount(num subtotal, String? reward) =>
-      reward == 'passport5' ? (subtotal * .05).round() : 0;
-
-  String _money(num amount) {
-    return '${NumberFormat('#,###', 'en_US').format(amount)} ₸';
-  }
 
   @override
   void initState() {
@@ -85,7 +80,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           title: const Text('Confirm your order'),
           content: Text(
             'Place your order for '
-            '${_money(orders.calculateTotal(cart.subtotal) - _discount(cart.subtotal, reward))}?\n\n'
+            '${formatKzt(checkoutTotal(cart.subtotal, reward))}?\n\n'
             'This is a demonstration purchase. '
             'No real payment will be collected.',
           ),
@@ -155,8 +150,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     final delivery = orders.calculateDelivery(subtotal);
     final perks = context.watch<PerksProvider>();
     final reward = _validReward(perks);
-    final discount = _discount(subtotal, reward);
-    final total = orders.calculateTotal(subtotal) - discount;
+    final discount = discountFor(subtotal, reward);
+    final total = checkoutTotal(subtotal, reward);
     final charity = orders.calculateCharity(subtotal - discount);
 
     final remaining = orders.remainingForFreeDelivery(subtotal);
@@ -189,129 +184,32 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             ? const Center(child: Text('Your cart is empty.'))
             : Center(
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 650),
+                  constraints: const BoxConstraints(
+                    maxWidth: AppLayout.detailWidth,
+                  ),
                   child: Form(
                     key: _formKey,
                     child: ListView(
+                      keyboardDismissBehavior:
+                          ScrollViewKeyboardDismissBehavior.onDrag,
                       padding: const EdgeInsets.all(20),
                       children: [
-                        _sectionTitle(
-                          context,
-                          'Contact information',
-                          Icons.person_outline,
-                        ),
-
-                        const SizedBox(height: 16),
-
-                        TextFormField(
-                          controller: _nameController,
+                        ContactFields(
+                          name: _nameController,
+                          phone: _phoneController,
+                          address: _addressController,
                           enabled: !isBusy,
-                          textCapitalization: TextCapitalization.words,
-                          decoration: const InputDecoration(
-                            labelText: 'Full name',
-                            prefixIcon: Icon(Icons.person_outline),
-                          ),
-                          validator: (value) {
-                            if ((value?.trim().length ?? 0) < 2) {
-                              return 'Enter your full name';
-                            }
-
-                            return null;
-                          },
                         ),
-
-                        const SizedBox(height: 16),
-
-                        TextFormField(
-                          controller: _phoneController,
-                          enabled: !isBusy,
-                          keyboardType: TextInputType.phone,
-                          inputFormatters: [
-                            FilteringTextInputFormatter.allow(
-                              RegExp(r'[0-9+() -]'),
-                            ),
-                          ],
-                          decoration: const InputDecoration(
-                            labelText: 'Phone number',
-                            hintText: '+7 700 000 0000',
-                            prefixIcon: Icon(Icons.phone_outlined),
-                          ),
-                          validator: (value) {
-                            final digits = (value ?? '').replaceAll(
-                              RegExp(r'\D'),
-                              '',
-                            );
-
-                            if (digits.length < 10 || digits.length > 15) {
-                              return 'Enter a valid phone number';
-                            }
-
-                            return null;
-                          },
+                        const SizedBox(height: 24),
+                        PaymentSelector(
+                          selected: _paymentMethod,
+                          onChanged: isBusy
+                              ? null
+                              : (value) =>
+                                    setState(() => _paymentMethod = value),
                         ),
-
                         const SizedBox(height: 28),
-
-                        _sectionTitle(
-                          context,
-                          'Delivery address',
-                          Icons.local_shipping_outlined,
-                        ),
-
-                        const SizedBox(height: 16),
-
-                        TextFormField(
-                          controller: _addressController,
-                          enabled: !isBusy,
-                          maxLines: 3,
-                          textCapitalization: TextCapitalization.sentences,
-                          decoration: const InputDecoration(
-                            labelText: 'Full address',
-                            hintText: 'City, street, building, apartment',
-                            alignLabelWithHint: true,
-                            prefixIcon: Icon(Icons.location_on_outlined),
-                          ),
-                          validator: (value) {
-                            if ((value?.trim().length ?? 0) < 5) {
-                              return 'Enter your delivery address';
-                            }
-
-                            return null;
-                          },
-                        ),
-
-                        const SizedBox(height: 28),
-
-                        _sectionTitle(
-                          context,
-                          'Payment method',
-                          Icons.payments_outlined,
-                        ),
-
-                        const SizedBox(height: 12),
-
-                        _paymentOption(
-                          context,
-                          title: 'Card on delivery',
-                          subtitle: 'Pay by card when your order arrives',
-                          icon: Icons.credit_card,
-                          enabled: !isBusy,
-                        ),
-
-                        const SizedBox(height: 10),
-
-                        _paymentOption(
-                          context,
-                          title: 'Cash on delivery',
-                          subtitle: 'Pay in cash when your order arrives',
-                          icon: Icons.payments_outlined,
-                          enabled: !isBusy,
-                        ),
-
-                        const SizedBox(height: 28),
-
-                        _sectionTitle(
-                          context,
+                        const OrderSectionTitle(
                           'Order summary',
                           Icons.shopping_bag_outlined,
                         ),
@@ -388,7 +286,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                                       const SizedBox(width: 12),
 
                                       Text(
-                                        _money(item.subtotal),
+                                        formatKzt(item.subtotal),
                                         style: const TextStyle(
                                           fontWeight: FontWeight.w700,
                                         ),
@@ -399,25 +297,28 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                                   const Divider(height: 24),
                                 ],
 
-                                _priceRow('Subtotal', _money(subtotal)),
+                                OrderPriceRow('Subtotal', formatKzt(subtotal)),
                                 if (discount > 0)
-                                  _priceRow('Discount', '-${_money(discount)}'),
+                                  OrderPriceRow(
+                                    'Discount',
+                                    '-${formatKzt(discount)}',
+                                  ),
                                 if (reward != null && reward != 'passport5')
-                                  _priceRow(
+                                  OrderPriceRow(
                                     RewardOffer.labelFor(reward),
                                     'Free',
                                   ),
 
-                                _priceRow(
+                                OrderPriceRow(
                                   'Delivery',
-                                  delivery == 0 ? 'Free' : _money(delivery),
+                                  delivery == 0 ? 'Free' : formatKzt(delivery),
                                 ),
 
                                 const Divider(height: 24),
 
-                                _priceRow(
+                                OrderPriceRow(
                                   'Total',
-                                  _money(total),
+                                  formatKzt(total),
                                   emphasized: true,
                                 ),
                               ],
@@ -427,93 +328,15 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
                         const SizedBox(height: 16),
 
-                        Card(
-                          child: Padding(
-                            padding: const EdgeInsets.all(16),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  children: [
-                                    const Icon(
-                                      Icons.local_shipping_outlined,
-                                      color: AppColors.lavender,
-                                    ),
-
-                                    const SizedBox(width: 10),
-
-                                    Expanded(
-                                      child: Text(
-                                        remaining == 0
-                                            ? 'Free delivery unlocked!'
-                                            : '${_money(remaining)} '
-                                                  'until free delivery',
-                                        style: const TextStyle(
-                                          fontWeight: FontWeight.w700,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-
-                                const SizedBox(height: 14),
-
-                                ClipRRect(
-                                  borderRadius: BorderRadius.circular(10),
-                                  child: LinearProgressIndicator(
-                                    value: progress,
-                                    minHeight: 8,
-                                    color: AppColors.lavender,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
+                        DeliveryProgressCard(
+                          remaining: remaining,
+                          progress: progress,
                         ),
-
                         const SizedBox(height: 16),
-
-                        Card(
-                          color: AppColors.lavender.withValues(alpha: 0.15),
-                          child: Padding(
-                            padding: const EdgeInsets.all(16),
-                            child: Row(
-                              children: [
-                                const Icon(
-                                  Icons.favorite_rounded,
-                                  color: AppColors.lavender,
-                                  size: 30,
-                                ),
-
-                                const SizedBox(width: 14),
-
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        '${_money(charity)} '
-                                        'for our cat charity',
-                                        style: const TextStyle(
-                                          fontWeight: FontWeight.w800,
-                                        ),
-                                      ),
-
-                                      const SizedBox(height: 6),
-
-                                      const Text(
-                                        '10% of your discounted coffee '
-                                        'subtotal is allocated '
-                                        'to our charity initiative '
-                                        'at no extra cost.',
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
+                        CharityCard(
+                          amount: charity,
+                          message:
+                              '10% of the discounted coffee subtotal is allocated to our charity initiative at no extra cost.',
                         ),
 
                         if (orders.checkoutError != null) ...[
@@ -556,152 +379,40 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             : SafeArea(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
-                  child: FilledButton(
-                    onPressed: isBusy ? null : _placeOrder,
-                    style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.honey,
-                      foregroundColor: AppColors.plum,
-                      minimumSize: const Size(double.infinity, 56),
+                  child: Center(
+                    heightFactor: 1,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        maxWidth:
+                            AppLayout.detailWidth -
+                            2 * AppLayout.checkoutPadding,
+                      ),
+                      child: FilledButton(
+                        onPressed: isBusy ? null : _placeOrder,
+                        style: FilledButton.styleFrom(
+                          backgroundColor: AppColors.honey,
+                          foregroundColor: AppColors.plum,
+                          minimumSize: const Size(double.infinity, 56),
+                        ),
+                        child: isBusy
+                            ? const SizedBox(
+                                width: 24,
+                                height: 24,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : Text(
+                                'Place order · ${formatKzt(total)}',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                      ),
                     ),
-                    child: isBusy
-                        ? const SizedBox(
-                            width: 24,
-                            height: 24,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : Text(
-                            'Place order · ${_money(total)}',
-                            style: const TextStyle(fontWeight: FontWeight.w800),
-                          ),
                   ),
                 ),
               ),
-      ),
-    );
-  }
-
-  Widget _sectionTitle(BuildContext context, String title, IconData icon) {
-    return Row(
-      children: [
-        Icon(icon, color: AppColors.lavender),
-
-        const SizedBox(width: 10),
-
-        Expanded(
-          child: Text(
-            title,
-            style: Theme.of(
-              context,
-            ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _paymentOption(
-    BuildContext context, {
-    required String title,
-    required String subtitle,
-    required IconData icon,
-    required bool enabled,
-  }) {
-    final selected = _paymentMethod == title;
-
-    final theme = Theme.of(context);
-
-    return Material(
-      color: selected
-          ? AppColors.lavender.withValues(alpha: 0.15)
-          : theme.colorScheme.surface,
-      borderRadius: BorderRadius.circular(16),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(16),
-        onTap: enabled
-            ? () {
-                setState(() {
-                  _paymentMethod = title;
-                });
-              }
-            : null,
-        child: Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: selected
-                  ? AppColors.lavender
-                  : theme.colorScheme.outlineVariant,
-              width: selected ? 2 : 1,
-            ),
-          ),
-          child: Row(
-            children: [
-              Icon(icon, color: AppColors.lavender),
-
-              const SizedBox(width: 14),
-
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: const TextStyle(fontWeight: FontWeight.w700),
-                    ),
-
-                    const SizedBox(height: 4),
-
-                    Text(subtitle, style: theme.textTheme.bodySmall),
-                  ],
-                ),
-              ),
-
-              const SizedBox(width: 10),
-
-              Icon(
-                selected
-                    ? Icons.radio_button_checked
-                    : Icons.radio_button_unchecked,
-                color: selected
-                    ? AppColors.lavender
-                    : theme.colorScheme.outline,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _priceRow(String label, String value, {bool emphasized = false}) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              label,
-              style: TextStyle(
-                fontWeight: emphasized ? FontWeight.w800 : FontWeight.w500,
-                fontSize: emphasized ? 18 : 14,
-              ),
-            ),
-          ),
-
-          const SizedBox(width: 12),
-
-          Flexible(
-            child: Text(
-              value,
-              textAlign: TextAlign.right,
-              style: TextStyle(
-                fontWeight: FontWeight.w800,
-                fontSize: emphasized ? 22 : 14,
-              ),
-            ),
-          ),
-        ],
       ),
     );
   }

@@ -3,14 +3,37 @@ import 'package:provider/provider.dart';
 
 import '../providers/favorites_provider.dart';
 import '../providers/product_provider.dart';
-import '../widgets/empty_state.dart';
-import '../widgets/product_card.dart';
-import 'product_details_screen.dart';
+import '../widgets/common/empty_state.dart';
+import '../widgets/catalogue/catalogue_products.dart';
 
 class FavoritesScreen extends StatelessWidget {
   final VoidCallback onExplore;
 
   const FavoritesScreen({super.key, required this.onExplore});
+
+  Future<void> _clearFavorites(BuildContext context) async {
+    final provider = context.read<FavoritesProvider>();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Clear all favorites?'),
+        content: const Text(
+          'All saved products will be removed from your favorites.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Clear all'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true && context.mounted) await provider.clearFavorites();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -46,71 +69,45 @@ class FavoritesScreen extends StatelessWidget {
       );
     }
 
-    return CustomScrollView(
-      slivers: [
-        SliverPadding(
-          padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
-          sliver: SliverToBoxAdapter(
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'Your favorites',
-                    style: theme.textTheme.headlineSmall?.copyWith(
-                      fontWeight: FontWeight.w900,
+    return RefreshIndicator(
+      onRefresh: products.loadProducts,
+      child: CustomScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        slivers: [
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
+            sliver: SliverToBoxAdapter(
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Your favorites',
+                      style: theme.textTheme.headlineSmall?.copyWith(
+                        fontWeight: FontWeight.w900,
+                      ),
                     ),
                   ),
-                ),
-                Text(
-                  '${savedProducts.length} coffees',
-                  style: theme.textTheme.bodySmall,
-                ),
-              ],
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(
+                        '${savedProducts.length} products',
+                        style: theme.textTheme.bodySmall,
+                      ),
+                      TextButton.icon(
+                        onPressed: () => _clearFavorites(context),
+                        icon: const Icon(Icons.delete_outline, size: 18),
+                        label: const Text('Clear all'),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
-        ),
-        SliverPadding(
-          padding: const EdgeInsets.fromLTRB(18, 0, 18, 24),
-          sliver: SliverLayoutBuilder(
-            builder: (context, constraints) {
-              final width = constraints.crossAxisExtent;
-
-              final columns = width >= 900
-                  ? 4
-                  : width >= 600
-                  ? 3
-                  : width < 290
-                  ? 1
-                  : 2;
-
-              return SliverGrid(
-                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: columns,
-                  crossAxisSpacing: 12,
-                  mainAxisSpacing: 12,
-                  mainAxisExtent: width >= 600 ? 350 : 330,
-                ),
-                delegate: SliverChildBuilderDelegate((context, index) {
-                  final product = savedProducts[index];
-
-                  return ProductCard(
-                    key: ValueKey(product.id),
-                    product: product,
-                    onTap: () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) =>
-                              ProductDetailsScreen(product: product),
-                        ),
-                      );
-                    },
-                  );
-                }, childCount: savedProducts.length),
-              );
-            },
-          ),
-        ),
-      ],
+          CatalogueProducts(products: savedProducts),
+        ],
+      ),
     );
   }
 }

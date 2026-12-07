@@ -1,13 +1,15 @@
 import 'package:flutter/material.dart';
+import '../theme/app_layout.dart';
 import 'package:provider/provider.dart';
 import '../providers/passport_provider.dart';
 import '../providers/perks_provider.dart';
 import '../providers/product_provider.dart';
 import '../providers/auth_provider.dart';
-import '../widgets/passport_cover.dart';
-import '../widgets/passport_palette.dart';
-import '../widgets/passport_progress.dart';
-import '../widgets/passport_stamp_card.dart';
+import '../widgets/passport/passport_cover.dart';
+import '../widgets/common/theme_toggle_button.dart';
+import '../widgets/passport/passport_palette.dart';
+import '../widgets/passport/passport_progress.dart';
+import '../widgets/passport/passport_stamp_card.dart';
 import 'auth_screen.dart';
 import 'stamp_details_screen.dart';
 
@@ -18,9 +20,17 @@ class PassportScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final passport = context.watch<PassportProvider>();
     return Scaffold(
-      appBar: AppBar(title: Text('Catventure Passport')),
+      backgroundColor: PassportPalette.of(context).background,
+      appBar: AppBar(
+        title: const Text('Catventure Passport'),
+        backgroundColor: PassportPalette.of(context).header,
+        foregroundColor: PassportPalette.of(context).headerText,
+        actions: const [ThemeToggleButton()],
+      ),
       body: SafeArea(
-        child: SingleChildScrollView(
+        child: CenteredScrollContent(
+          maxWidth: 520,
+          padding: const EdgeInsets.all(12),
           child: PassportCover(
             collectedCount: passport.collectedCount,
             isAuthenticated: passport.isAuthenticated,
@@ -77,7 +87,7 @@ class _PassportCollection extends StatelessWidget {
     return Scaffold(
       backgroundColor: palette.background,
       appBar: AppBar(
-        title: Text('Stamp collection'),
+        title: const Text('Stamp collection'),
         backgroundColor: palette.header,
         foregroundColor: palette.headerText,
         actions: [
@@ -86,6 +96,7 @@ class _PassportCollection extends StatelessWidget {
             icon: const Icon(Icons.refresh),
             tooltip: 'Refresh passport',
           ),
+          const ThemeToggleButton(),
         ],
       ),
       body: SafeArea(

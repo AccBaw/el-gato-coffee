@@ -42,7 +42,7 @@ class AppTheme {
           onSurface: textColor,
           onSurfaceVariant: mutedColor,
           outline: borderColor,
-          error: AppColors.error,
+          error: isDark ? const Color(0xFFFFB4AB) : AppColors.error,
         );
 
     final baseTheme = ThemeData(
@@ -67,6 +67,10 @@ class AppTheme {
         centerTitle: false,
       ),
 
+      chipTheme: baseTheme.chipTheme.copyWith(
+        selectedColor: AppColors.lavender.withValues(alpha: isDark ? .35 : .20),
+        side: BorderSide(color: borderColor),
+      ),
       dividerTheme: DividerThemeData(color: borderColor, thickness: 1),
 
       cardTheme: CardThemeData(

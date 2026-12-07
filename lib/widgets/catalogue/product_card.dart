@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../../providers/cart_provider.dart';
 
-import '../models/product.dart';
-import '../theme/app_colors.dart';
+import '../../models/product.dart';
+import '../../theme/app_colors.dart';
 import 'favorite_button.dart';
 
 class ProductCard extends StatelessWidget {
@@ -14,6 +16,11 @@ class ProductCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
+    final available = product.isMystery
+        ? context.select<CartProvider, bool>(
+            (cart) => cart.canAddMysteryBoxes(1),
+          )
+        : product.isAvailable;
 
     return Card(
       clipBehavior: Clip.antiAlias,
@@ -36,15 +43,19 @@ class ProductCard extends StatelessWidget {
                       Positioned.fill(
                         child: Padding(
                           padding: const EdgeInsets.all(5),
-                          child: Image.asset(
-                            product.imageFront,
-                            fit: BoxFit.contain,
-                            errorBuilder: (context, error, stack) {
-                              return const Icon(
-                                Icons.broken_image_outlined,
-                                size: 40,
-                              );
-                            },
+                          child: Hero(
+                            tag: 'product-${product.id}',
+                            child: Image.asset(
+                              product.imageFront,
+                              cacheWidth: 480,
+                              fit: BoxFit.contain,
+                              errorBuilder: (context, error, stack) {
+                                return const Icon(
+                                  Icons.broken_image_outlined,
+                                  size: 40,
+                                );
+                              },
+                            ),
                           ),
                         ),
                       ),
@@ -53,7 +64,7 @@ class ProductCard extends StatelessWidget {
                         right: 4,
                         child: FavoriteButton(product: product),
                       ),
-                      if (!product.isAvailable)
+                      if (!available)
                         Positioned(
                           top: 5,
                           left: 5,
@@ -63,9 +74,9 @@ class ProductCard extends StatelessWidget {
                               color: AppColors.coral,
                               borderRadius: BorderRadius.circular(8),
                             ),
-                            child: const Text(
-                              'Sold out',
-                              style: TextStyle(
+                            child: Text(
+                              product.isMystery ? 'Unavailable' : 'Sold out',
+                              style: const TextStyle(
                                 color: AppColors.plum,
                                 fontSize: 10,
                                 fontWeight: FontWeight.bold,
@@ -93,16 +104,25 @@ class ProductCard extends StatelessWidget {
               ),
               Row(
                 children: [
-                  Image.asset(
-                    product.roastIcon,
-                    width: 24,
-                    height: 24,
-                    fit: BoxFit.contain,
-                  ),
+                  if (product.isMystery)
+                    Icon(
+                      Icons.inventory_2_outlined,
+                      size: 24,
+                      color: isDark ? AppColors.honey : AppColors.plum,
+                    )
+                  else
+                    Image.asset(
+                      product.roastIcon,
+                      width: 24,
+                      height: 24,
+                      fit: BoxFit.contain,
+                    ),
                   const SizedBox(width: 5),
                   Expanded(
                     child: Text(
-                      '${product.roast} · ${product.weight} g',
+                      product.isMystery
+                          ? 'Surprise · ${product.weight} g'
+                          : '${product.roast} · ${product.weight} g',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.bodySmall?.copyWith(
@@ -116,7 +136,9 @@ class ProductCard extends StatelessWidget {
               SizedBox(
                 height: 32,
                 child: Text(
-                  product.tastingNotes.join(' · '),
+                  product.isMystery
+                      ? '3 specialty coffees + surprises'
+                      : product.tastingNotes.join(' · '),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.bodySmall?.copyWith(

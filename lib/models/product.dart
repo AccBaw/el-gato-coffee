@@ -1,3 +1,5 @@
+import '../utils/currency_format.dart';
+
 class Product {
   static const int mysteryId = 10001;
   bool get isMystery => id == mysteryId;
@@ -93,9 +95,7 @@ class Product {
 
   bool get isAvailable => stock > 0;
 
-  String get formattedPrice {
-    return '${price.toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (match) => ' ')} ₸';
-  }
+  String get formattedPrice => formatKzt(price);
 
   String get roastIcon {
     switch (roast.toLowerCase()) {

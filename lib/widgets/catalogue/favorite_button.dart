@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../models/product.dart';
-import '../providers/favorites_provider.dart';
+import '../../models/product.dart';
+import '../../providers/favorites_provider.dart';
 
 class FavoriteButton extends StatelessWidget {
   final Product product;
@@ -11,9 +11,10 @@ class FavoriteButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final favorites = context.watch<FavoritesProvider>();
+    final selected = context.select<FavoritesProvider, bool>(
+      (p) => p.isFavorite(product),
+    );
     final theme = Theme.of(context);
-    final selected = favorites.isFavorite(product);
 
     return Material(
       color: theme.colorScheme.surface,
@@ -21,7 +22,7 @@ class FavoriteButton extends StatelessWidget {
       child: IconButton(
         tooltip: selected ? 'Remove from favorites' : 'Add to favorites',
         onPressed: () {
-          favorites.toggleFavorite(product);
+          context.read<FavoritesProvider>().toggleFavorite(product);
         },
         icon: AnimatedSwitcher(
           duration: const Duration(milliseconds: 200),

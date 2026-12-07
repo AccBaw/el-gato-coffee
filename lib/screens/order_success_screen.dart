@@ -1,20 +1,18 @@
+import '../widgets/checkout/order_summary_widgets.dart';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
+import '../theme/app_layout.dart';
 
 import '../models/order.dart';
 import '../models/perk.dart';
 import '../theme/app_colors.dart';
-import '../widgets/theme_toggle_button.dart';
+import '../utils/currency_format.dart';
+import '../widgets/common/theme_toggle_button.dart';
 
 class OrderSuccessScreen extends StatelessWidget {
   final String orderId;
   final CoffeeOrder? order;
 
   const OrderSuccessScreen({super.key, required this.orderId, this.order});
-
-  String _money(int amount) {
-    return '${NumberFormat('#,###', 'en_US').format(amount)} ₸';
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -30,7 +28,7 @@ class OrderSuccessScreen extends StatelessWidget {
       ),
       body: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 520),
+          constraints: const BoxConstraints(maxWidth: AppLayout.detailWidth),
           child: ListView(
             padding: const EdgeInsets.all(24),
             children: [
@@ -99,37 +97,33 @@ class OrderSuccessScreen extends StatelessWidget {
                       if (order != null) ...[
                         const Divider(height: 32),
 
-                        _detail(context, 'Items', '${order!.itemCount}'),
+                        OrderPriceRow('Items', '${order!.itemCount}'),
 
-                        _detail(context, 'Payment', order!.paymentMethod),
+                        OrderPriceRow('Payment', order!.paymentMethod),
                         if (order!.discountAmount > 0)
-                          _detail(
-                            context,
+                          OrderPriceRow(
                             'Discount',
-                            '-${_money(order!.discountAmount)}',
+                            '-${formatKzt(order!.discountAmount)}',
                           ),
                         if (order!.rewardCode != null &&
                             order!.rewardCode != 'passport5')
-                          _detail(
-                            context,
+                          OrderPriceRow(
                             RewardOffer.labelFor(order!.rewardCode!),
                             'Free',
                           ),
 
-                        _detail(
-                          context,
+                        OrderPriceRow(
                           'Delivery',
                           order!.deliveryFee == 0
                               ? 'Free'
-                              : _money(order!.deliveryFee),
+                              : formatKzt(order!.deliveryFee),
                         ),
 
                         const Divider(height: 24),
 
-                        _detail(
-                          context,
+                        OrderPriceRow(
                           'Total',
-                          _money(order!.total),
+                          formatKzt(order!.total),
                           emphasized: true,
                         ),
                       ],
@@ -141,44 +135,10 @@ class OrderSuccessScreen extends StatelessWidget {
               if (order != null) ...[
                 const SizedBox(height: 16),
 
-                Card(
-                  color: AppColors.lavender.withValues(alpha: 0.15),
-                  child: Padding(
-                    padding: const EdgeInsets.all(20),
-                    child: Row(
-                      children: [
-                        const Icon(
-                          Icons.favorite_rounded,
-                          color: AppColors.lavender,
-                          size: 32,
-                        ),
-
-                        const SizedBox(width: 16),
-
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Coffee with a cause',
-                                style: theme.textTheme.titleMedium?.copyWith(
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-
-                              const SizedBox(height: 6),
-
-                              Text(
-                                '${_money(order!.charityAmount)} '
-                                'allocated to our cat charity '
-                                'initiative.',
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+                CharityCard(
+                  amount: order!.charityAmount,
+                  message:
+                      'Allocated to our cat charity initiative at no extra cost.',
                 ),
               ],
 
@@ -219,39 +179,6 @@ class OrderSuccessScreen extends StatelessWidget {
             ],
           ),
         ),
-      ),
-    );
-  }
-
-  Widget _detail(
-    BuildContext context,
-    String label,
-    String value, {
-    bool emphasized = false,
-  }) {
-    final theme = Theme.of(context);
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(child: Text(label)),
-          const SizedBox(width: 12),
-          Flexible(
-            child: Text(
-              value,
-              textAlign: TextAlign.right,
-              style: emphasized
-                  ? theme.textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w800,
-                    )
-                  : theme.textTheme.bodyMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
-            ),
-          ),
-        ],
       ),
     );
   }

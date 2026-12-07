@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../theme/app_colors.dart';
+import '../../theme/app_colors.dart';
+import '../../utils/catalogue_filter.dart';
 
 class RoastFilter extends StatelessWidget {
   final String selectedRoast;
@@ -12,7 +13,7 @@ class RoastFilter extends StatelessWidget {
     required this.onChanged,
   });
 
-  static const roasts = ['All', 'Light', 'Medium', 'Dark'];
+  static const roasts = catalogueCategories;
 
   static const images = {
     'Light': 'assets/images/branding/roast_light.png',
@@ -25,13 +26,21 @@ class RoastFilter extends StatelessWidget {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
 
-    return Row(
-      children: [
-        for (int i = 0; i < roasts.length; i++) ...[
-          if (i > 0) const SizedBox(width: 8),
-          Expanded(child: _buildFilter(context, roasts[i], isDark)),
-        ],
-      ],
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = (constraints.maxWidth - 32) / 5;
+        return Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final roast in roasts)
+              SizedBox(
+                width: width.clamp(60.0, 160.0).toDouble(),
+                child: _buildFilter(context, roast, isDark),
+              ),
+          ],
+        );
+      },
     );
   }
 
@@ -70,11 +79,15 @@ class RoastFilter extends StatelessWidget {
               children: [
                 SizedBox(
                   height: 34,
-                  child: roast == 'All'
+                  child: !images.containsKey(roast)
                       ? Icon(
-                          Icons.grid_view_rounded,
+                          roast == 'All'
+                              ? Icons.grid_view_rounded
+                              : Icons.inventory_2_outlined,
                           size: 25,
-                          color: selected
+                          color: isDark && roast == 'Other'
+                              ? AppColors.honey
+                              : selected
                               ? theme.colorScheme.primary
                               : theme.colorScheme.onSurfaceVariant,
                         )

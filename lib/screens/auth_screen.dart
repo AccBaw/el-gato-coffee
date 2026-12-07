@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import '../theme/app_layout.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/auth_provider.dart';
+import '../utils/contact_validation.dart';
 import '../theme/app_colors.dart';
-import '../widgets/theme_toggle_button.dart';
+import '../widgets/common/theme_toggle_button.dart';
 
 class AuthScreen extends StatefulWidget {
   const AuthScreen({super.key});
@@ -162,8 +164,9 @@ class _AuthScreenState extends State<AuthScreen> {
 
       body: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 460),
+          constraints: const BoxConstraints(maxWidth: AppLayout.formWidth),
           child: ListView(
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             padding: const EdgeInsets.all(24),
             children: [
               Center(
@@ -229,13 +232,7 @@ class _AuthScreenState extends State<AuthScreen> {
                           labelText: 'Full name',
                           prefixIcon: Icon(Icons.person_outline),
                         ),
-                        validator: (value) {
-                          if ((value?.trim().length ?? 0) < 2) {
-                            return 'Enter your name';
-                          }
-
-                          return null;
-                        },
+                        validator: validateCustomerName,
                       ),
 
                       const SizedBox(height: 16),

@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../theme/app_layout.dart';
 import '../providers/cart_provider.dart';
 import '../providers/order_provider.dart';
-import '../widgets/app_header.dart';
+import '../widgets/common/app_header.dart';
 
 import 'home_screen.dart';
 import 'favorites_screen.dart';
@@ -23,6 +24,10 @@ class _MainScreenState extends State<MainScreen> {
   final _navigatorKeys = List.generate(4, (_) => GlobalKey<NavigatorState>());
 
   final _hasDetails = List.filled(4, false);
+  final _heroControllers = List.generate(
+    4,
+    (_) => MaterialApp.createMaterialHeroController(),
+  );
 
   late final List<_TabNavigatorObserver> _observers;
 
@@ -77,15 +82,38 @@ class _MainScreenState extends State<MainScreen> {
   }
 
   Widget _buildNavigator(int index, Widget screen) {
-    return Navigator(
-      key: _navigatorKeys[index],
-      observers: [_observers[index]],
-      onGenerateRoute: (settings) {
-        return MaterialPageRoute<void>(
-          settings: settings,
-          builder: (_) => screen,
-        );
-      },
+    return HeroMode(
+      enabled: index == _selectedIndex,
+      child: HeroControllerScope(
+        controller: _heroControllers[index],
+        child: NavigatorPopHandler<void>(
+          enabled: index == _selectedIndex,
+          onPopWithResult: (_) {
+            if (!context.read<OrderProvider>().isPlacingOrder) {
+              _navigatorKeys[index].currentState?.maybePop();
+            }
+          },
+          child: Navigator(
+            key: _navigatorKeys[index],
+            observers: [_observers[index]],
+            onGenerateRoute: (settings) {
+              return MaterialPageRoute<void>(
+                settings: settings,
+                builder: (_) => Center(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: index < 2
+                          ? AppLayout.catalogueWidth
+                          : AppLayout.detailWidth,
+                    ),
+                    child: screen,
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      ),
     );
   }
 
@@ -99,7 +127,9 @@ class _MainScreenState extends State<MainScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final cart = context.watch<CartProvider>();
+    final cartCount = context.select<CartProvider, int>(
+      (cart) => cart.itemCount,
+    );
 
     final isPlacingOrder = context.select<OrderProvider, bool>(
       (provider) => provider.isPlacingOrder,
@@ -115,17 +145,12 @@ class _MainScreenState extends State<MainScreen> {
     return Scaffold(
       appBar: _hasDetails[_selectedIndex] ? null : const AppHeader(),
 
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1100),
-          child: IndexedStack(
-            index: _selectedIndex,
-            children: [
-              for (int i = 0; i < screens.length; i++)
-                _buildNavigator(i, screens[i]),
-            ],
-          ),
-        ),
+      body: IndexedStack(
+        index: _selectedIndex,
+        children: [
+          for (int i = 0; i < screens.length; i++)
+            _buildNavigator(i, screens[i]),
+        ],
       ),
 
       bottomNavigationBar: AbsorbPointer(
@@ -148,11 +173,8 @@ class _MainScreenState extends State<MainScreen> {
                 label: 'Favorites',
               ),
               NavigationDestination(
-                icon: _cartIcon(Icons.shopping_bag_outlined, cart.itemCount),
-                selectedIcon: _cartIcon(
-                  Icons.shopping_bag_rounded,
-                  cart.itemCount,
-                ),
+                icon: _cartIcon(Icons.shopping_bag_outlined, cartCount),
+                selectedIcon: _cartIcon(Icons.shopping_bag_rounded, cartCount),
                 label: 'Cart',
               ),
               const NavigationDestination(
