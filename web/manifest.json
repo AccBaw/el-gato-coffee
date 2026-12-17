@@ -1,11 +1,11 @@
 {
-    "name": "el_gato_coffee",
-    "short_name": "el_gato_coffee",
+    "name": "EL GATO Coffee",
+    "short_name": "EL GATO",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#FFF9F2",
+    "theme_color": "#917FC1",
+    "description": "Specialty coffee shop student prototype",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

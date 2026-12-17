@@ -7,6 +7,7 @@ import '../providers/cart_provider.dart';
 import '../providers/order_provider.dart';
 import '../providers/product_provider.dart';
 import '../theme/app_colors.dart';
+import '../theme/app_layout.dart';
 import '../utils/currency_format.dart';
 import '../widgets/checkout/cart_item_card.dart';
 import '../widgets/common/empty_state.dart';
@@ -131,137 +132,142 @@ class CartScreen extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(18, 18, 18, 24),
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                'Your coffee bag',
-                style: theme.textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-            ),
-            TextButton(
-              onPressed: () => _clearCart(context),
-              child: const Text('Clear all'),
-            ),
-          ],
-        ),
-
-        const SizedBox(height: 4),
-
-        Text(
-          '${cart.itemCount} packages · '
-          '${cart.uniqueItemCount} selections',
-          style: theme.textTheme.bodySmall,
-        ),
-
-        const SizedBox(height: 16),
-
-        for (final item in cart.items)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: CartItemCard(item: item, cart: cart),
-          ),
-
-        const SizedBox(height: 12),
-
-        DeliveryProgressCard(remaining: remaining, progress: progress),
-
-        const SizedBox(height: 12),
-
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+        ResponsiveSections(
+          first: [
+            Row(
               children: [
-                Text(
-                  'Order summary',
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w900,
+                Expanded(
+                  child: Text(
+                    'Your coffee bag',
+                    style: theme.textTheme.headlineSmall?.copyWith(
+                      fontWeight: FontWeight.w900,
+                    ),
                   ),
                 ),
-
-                const SizedBox(height: 18),
-
-                OrderPriceRow('Subtotal', formatKzt(subtotal)),
-
-                const SizedBox(height: 10),
-
-                OrderPriceRow(
-                  'Delivery',
-                  delivery == 0 ? 'Free' : formatKzt(delivery),
+                TextButton(
+                  onPressed: () => _clearCart(context),
+                  child: const Text('Clear all'),
                 ),
+              ],
+            ),
 
-                const SizedBox(height: 12),
-                const Divider(),
-                const SizedBox(height: 12),
+            const SizedBox(height: 4),
 
-                Row(
+            Text(
+              '${cart.itemCount} ${cart.itemCount == 1 ? 'package' : 'packages'} · '
+              '${cart.uniqueItemCount} ${cart.uniqueItemCount == 1 ? 'selection' : 'selections'}',
+              style: theme.textTheme.bodySmall,
+            ),
+
+            const SizedBox(height: 16),
+
+            for (final item in cart.items)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: CartItemCard(item: item, cart: cart),
+              ),
+
+            const SizedBox(height: 12),
+          ],
+          second: [
+            DeliveryProgressCard(remaining: remaining, progress: progress),
+
+            const SizedBox(height: 12),
+
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Expanded(
-                      child: Text(
-                        'Total',
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w800,
+                    Text(
+                      'Order summary',
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+
+                    const SizedBox(height: 18),
+
+                    OrderPriceRow('Subtotal', formatKzt(subtotal)),
+
+                    const SizedBox(height: 10),
+
+                    OrderPriceRow(
+                      'Delivery',
+                      delivery == 0 ? 'Free' : formatKzt(delivery),
+                    ),
+
+                    const SizedBox(height: 12),
+                    const Divider(),
+                    const SizedBox(height: 12),
+
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            'Total',
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                        Expanded(
+                          child: Text(
+                            formatKzt(total),
+                            textAlign: TextAlign.right,
+                            style: theme.textTheme.headlineSmall?.copyWith(
+                              fontWeight: FontWeight.w900,
+                              color: theme.colorScheme.primary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+
+                    const SizedBox(height: 18),
+
+                    CharityCard(
+                      amount: charity,
+                      message: 'Included in your purchase at no extra cost.',
+                    ),
+
+                    const SizedBox(height: 18),
+
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton.icon(
+                        onPressed: orders.isPlacingOrder
+                            ? null
+                            : () => _openCheckout(context),
+                        icon: const Icon(Icons.shopping_bag_outlined),
+                        label: Text(
+                          auth.isAuthenticated
+                              ? 'Proceed to checkout'
+                              : 'Log in to checkout',
+                        ),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: AppColors.honey,
+                          foregroundColor: AppColors.plum,
+                          minimumSize: const Size(double.infinity, 52),
                         ),
                       ),
                     ),
-                    Flexible(
-                      child: Text(
-                        formatKzt(total),
-                        textAlign: TextAlign.right,
-                        style: theme.textTheme.headlineSmall?.copyWith(
-                          fontWeight: FontWeight.w900,
-                          color: theme.colorScheme.primary,
-                        ),
+
+                    const SizedBox(height: 10),
+
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton(
+                        onPressed: onExplore,
+                        child: const Text('Continue shopping'),
                       ),
                     ),
                   ],
                 ),
-
-                const SizedBox(height: 18),
-
-                CharityCard(
-                  amount: charity,
-                  message: 'Included in your purchase at no extra cost.',
-                ),
-
-                const SizedBox(height: 18),
-
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton.icon(
-                    onPressed: orders.isPlacingOrder
-                        ? null
-                        : () => _openCheckout(context),
-                    icon: const Icon(Icons.shopping_bag_outlined),
-                    label: Text(
-                      auth.isAuthenticated
-                          ? 'Proceed to checkout'
-                          : 'Log in to checkout',
-                    ),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.honey,
-                      foregroundColor: AppColors.plum,
-                      minimumSize: const Size(double.infinity, 52),
-                    ),
-                  ),
-                ),
-
-                const SizedBox(height: 10),
-
-                SizedBox(
-                  width: double.infinity,
-                  child: OutlinedButton(
-                    onPressed: onExplore,
-                    child: const Text('Continue shopping'),
-                  ),
-                ),
-              ],
+              ),
             ),
-          ),
+          ],
         ),
       ],
     );

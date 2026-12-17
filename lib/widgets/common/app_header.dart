@@ -3,13 +3,14 @@ import 'package:provider/provider.dart';
 
 import '../../providers/theme_provider.dart';
 import '../../theme/app_colors.dart';
+import '../../theme/app_layout.dart';
 import 'theme_toggle_button.dart';
 
 class AppHeader extends StatelessWidget implements PreferredSizeWidget {
   const AppHeader({super.key});
 
   @override
-  Size get preferredSize => const Size.fromHeight(78);
+  Size get preferredSize => const Size.fromHeight(64);
 
   @override
   Widget build(BuildContext context) {
@@ -17,14 +18,17 @@ class AppHeader extends StatelessWidget implements PreferredSizeWidget {
     final isDark = themeProvider.isDarkMode;
 
     return AppBar(
-      toolbarHeight: 78,
-      titleSpacing: 18,
+      toolbarHeight: 64,
+      titleSpacing:
+          ((MediaQuery.sizeOf(context).width - AppLayout.catalogueWidth) / 2)
+              .clamp(18.0, double.infinity)
+              .toDouble(),
       title: Row(
         children: [
           Image.asset(
             'assets/images/branding/app_icon.png',
-            width: 48,
-            height: 48,
+            width: 46,
+            height: 46,
             fit: BoxFit.contain,
           ),
           const SizedBox(width: 10),
@@ -56,7 +60,13 @@ class AppHeader extends StatelessWidget implements PreferredSizeWidget {
       ),
       actions: [
         Padding(
-          padding: const EdgeInsets.only(right: 18),
+          padding: EdgeInsets.only(
+            right:
+                ((MediaQuery.sizeOf(context).width - AppLayout.catalogueWidth) /
+                        2)
+                    .clamp(18.0, double.infinity)
+                    .toDouble(),
+          ),
           child: Container(
             decoration: BoxDecoration(
               color: isDark ? AppColors.darkCard : AppColors.sand,

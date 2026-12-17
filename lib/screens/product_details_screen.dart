@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../theme/app_layout.dart';
 import 'package:provider/provider.dart';
 
 import '../models/coffee_options.dart';
@@ -6,14 +7,13 @@ import '../models/product.dart';
 import '../providers/cart_provider.dart';
 import '../providers/product_provider.dart';
 import '../theme/app_colors.dart';
-import '../theme/app_layout.dart';
 import '../utils/currency_format.dart';
 import '../widgets/catalogue/favorite_button.dart';
-import '../widgets/catalogue/product_image_carousel.dart';
-import '../widgets/catalogue/product_options.dart';
-import '../widgets/common/theme_toggle_button.dart';
 import '../widgets/perks/freshness_info.dart';
+import '../widgets/catalogue/product_image_carousel.dart';
 import '../widgets/perks/refill_dialog.dart';
+import '../widgets/common/theme_toggle_button.dart';
+import '../widgets/catalogue/product_options.dart';
 
 class ProductDetailsScreen extends StatefulWidget {
   final Product product;
@@ -83,88 +83,12 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
     );
   }
 
-  Widget _refillButton(BuildContext context, int effectiveQuantity) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-
-    final iconSize = MediaQuery.sizeOf(context).width < 600 ? 90.0 : 100.0;
-
-    final accent = isDark ? AppColors.honey : theme.colorScheme.primary;
-
-    return SizedBox(
-      width: double.infinity,
-      child: OutlinedButton(
-        onPressed: product.isAvailable
-            ? () => openRefillDialog(
-                context,
-                product,
-                _selectedGrind,
-                effectiveQuantity > 0 ? effectiveQuantity : 1,
-              )
-            : null,
-        style: OutlinedButton.styleFrom(
-          foregroundColor: accent,
-          backgroundColor: isDark
-              ? AppColors.darkCard
-              : AppColors.lightLavender.withValues(alpha: 0.55),
-          padding: const EdgeInsets.all(16),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(22),
-          ),
-          side: BorderSide(
-            color: isDark ? AppColors.darkBorder : AppColors.lavender,
-          ),
-        ),
-        child: Row(
-          children: [
-            Image.asset(
-              'assets/images/perks/auto_refill.png',
-              width: iconSize,
-              height: iconSize,
-              fit: BoxFit.contain,
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Set up automatic refill',
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      color: product.isAvailable
-                          ? accent
-                          : theme.colorScheme.onSurfaceVariant,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    'Your favorite coffee every '
-                    '2, 4 or 8 weeks.',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                      height: 1.4,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 8),
-            const Icon(Icons.chevron_right_rounded, size: 26),
-          ],
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-
     final cart = context.watch<CartProvider>();
     final catalogue = context.watch<ProductProvider>();
-
     final exists = catalogue.getProductById(widget.product.id) != null;
 
     final remainingStock = _remainingStock(cart);
@@ -189,6 +113,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
           ),
         ],
       ),
+
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: AppLayout.catalogueWidth),
@@ -203,14 +128,18 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                       fontWeight: FontWeight.w900,
                     ),
                   ),
+
                   const SizedBox(height: 6),
+
                   Text(
                     '${product.country} · ${product.region}',
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
                   ),
+
                   const SizedBox(height: 12),
+
                   Row(
                     children: [
                       Image.asset(
@@ -219,26 +148,32 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                         height: 34,
                         fit: BoxFit.contain,
                       ),
+
                       const SizedBox(width: 8),
+
                       Expanded(
                         child: Text(
-                          '${product.roast} roast · '
-                          '${product.weight} g',
+                          '${product.roast} roast · ${product.weight} g',
                         ),
                       ),
+
                       const Icon(
                         Icons.star_rounded,
                         color: AppColors.honey,
                         size: 23,
                       ),
+
                       const SizedBox(width: 4),
+
                       Text(
                         product.rating.toStringAsFixed(1),
                         style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
                     ],
                   ),
+
                   const SizedBox(height: 16),
+
                   Text(
                     product.formattedPrice,
                     style: theme.textTheme.headlineSmall?.copyWith(
@@ -246,13 +181,14 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                       fontWeight: FontWeight.w900,
                     ),
                   ),
+
                   const SizedBox(height: 8),
+
                   Text(
                     !product.isAvailable
                         ? 'Currently sold out'
                         : remainingStock <= 0
-                        ? 'Available stock already '
-                              'in your cart'
+                        ? 'Available stock already in your cart'
                         : 'In stock',
                     style: TextStyle(
                       fontWeight: FontWeight.w600,
@@ -263,18 +199,70 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                           : AppColors.error,
                     ),
                   ),
+
                   const SizedBox(height: 24),
 
                   FreshnessInfo(product: product),
-
-                  const SizedBox(height: 16),
-
-                  _refillButton(context, effectiveQuantity),
-
+                  const SizedBox(height: 12),
+                  OutlinedButton(
+                    onPressed: product.isAvailable
+                        ? () => openRefillDialog(
+                            context,
+                            product,
+                            _selectedGrind,
+                            effectiveQuantity > 0 ? effectiveQuantity : 1,
+                          )
+                        : null,
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(0, 96),
+                      padding: const EdgeInsets.all(14),
+                      backgroundColor: theme.colorScheme.primary.withValues(
+                        alpha: .08,
+                      ),
+                      side: BorderSide(
+                        color: theme.colorScheme.primary.withValues(alpha: .65),
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.max,
+                      children: [
+                        Image.asset(
+                          'assets/images/perks/auto_refill.png',
+                          width: AppLayout.refillIcon(context),
+                          height: AppLayout.refillIcon(context),
+                        ),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Set up automatic refill',
+                                style: theme.textTheme.titleMedium?.copyWith(
+                                  fontWeight: FontWeight.w800,
+                                  color: theme.colorScheme.primary,
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                'Your favorite coffee every 2, 4 or 8 weeks.',
+                                style: theme.textTheme.bodyMedium,
+                              ),
+                            ],
+                          ),
+                        ),
+                        const Icon(Icons.chevron_right),
+                      ],
+                    ),
+                  ),
                   const SizedBox(height: 24),
-
                   _sectionTitle(context, 'Tasting notes'),
+
                   const SizedBox(height: 10),
+
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
@@ -283,14 +271,20 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                         _infoChip(context, note),
                     ],
                   ),
+
                   const SizedBox(height: 22),
+
                   Text(
                     product.description,
                     style: theme.textTheme.bodyLarge?.copyWith(height: 1.6),
                   ),
+
                   const SizedBox(height: 24),
+
                   _sectionTitle(context, 'Recommended brewing'),
+
                   const SizedBox(height: 10),
+
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
@@ -299,32 +293,39 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                         _infoChip(context, method),
                     ],
                   ),
+
                   const SizedBox(height: 24),
+
                   const Divider(),
+
                   const SizedBox(height: 18),
+
                   _sectionTitle(context, 'Choose your grind'),
+
                   const SizedBox(height: 6),
+
                   Text(
-                    'Select the grind that suits '
-                    'your brewing method.',
+                    'Select the grind that suits your brewing method.',
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
                   ),
+
                   const SizedBox(height: 12),
+
                   ProductChoices(
                     choices: coffeeGrinds,
                     selected: _selectedGrind,
-                    onChanged: (value) {
-                      setState(() {
-                        _selectedGrind = value;
-                      });
-                    },
+                    onChanged: (value) =>
+                        setState(() => _selectedGrind = value),
                   ),
+
                   const SizedBox(height: 24),
+
                   Row(
                     children: [
                       Expanded(child: _sectionTitle(context, 'Quantity')),
+
                       QuantitySelector(
                         quantity: effectiveQuantity,
                         onDecrease: effectiveQuantity > 1
@@ -340,7 +341,9 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                       ),
                     ],
                   ),
+
                   const SizedBox(height: 24),
+
                   Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
@@ -357,7 +360,9 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                           height: 82,
                           fit: BoxFit.contain,
                         ),
+
                         const SizedBox(width: 14),
+
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -368,10 +373,11 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                                   fontWeight: FontWeight.w900,
                                 ),
                               ),
+
                               const SizedBox(height: 6),
+
                               Text(
-                                'Collect the '
-                                '${product.name} stamp '
+                                'Collect the ${product.name} stamp '
                                 'with a completed purchase.',
                                 style: theme.textTheme.bodySmall?.copyWith(
                                   height: 1.4,
@@ -385,32 +391,34 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                   ),
                 ],
               );
-
               final photos = ProductImageCarousel(product: product);
-
+              if (constraints.maxWidth >= AppLayout.desktopBreakpoint) {
+                return Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 12, 24, 16),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(child: SingleChildScrollView(child: photos)),
+                      const SizedBox(width: 32),
+                      Expanded(
+                        child: ListView(
+                          padding: const EdgeInsets.only(bottom: 20, right: 12),
+                          children: [info],
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              }
               return ListView(
                 padding: const EdgeInsets.fromLTRB(18, 8, 18, 30),
-                children: [
-                  if (constraints.maxWidth >= 800)
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(child: photos),
-                        const SizedBox(width: 28),
-                        Expanded(child: info),
-                      ],
-                    )
-                  else ...[
-                    photos,
-                    const SizedBox(height: 24),
-                    info,
-                  ],
-                ],
+                children: [photos, const SizedBox(height: 24), info],
               );
             },
           ),
         ),
       ),
+
       bottomNavigationBar: SafeArea(
         top: false,
         bottom: false,
@@ -424,7 +432,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
             heightFactor: 1,
             child: ConstrainedBox(
               constraints: const BoxConstraints(
-                maxWidth: AppLayout.detailWidth,
+                maxWidth: AppLayout.catalogueWidth,
               ),
               child: Row(
                 children: [
@@ -434,7 +442,9 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text('Total price', style: theme.textTheme.bodySmall),
+
                         const SizedBox(height: 3),
+
                         Text(
                           formatKzt(totalPrice),
                           style: theme.textTheme.titleLarge?.copyWith(
@@ -445,7 +455,9 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                       ],
                     ),
                   ),
+
                   const SizedBox(width: 10),
+
                   FilledButton.icon(
                     onPressed: canAdd ? _addToCart : null,
                     icon: const Icon(Icons.shopping_bag_outlined, size: 20),
@@ -454,7 +466,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                       backgroundColor: AppColors.honey,
                       foregroundColor: AppColors.plum,
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
+                        horizontal: 28,
                         vertical: 15,
                       ),
                     ),

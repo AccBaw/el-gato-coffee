@@ -3,6 +3,8 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'config/supabase_config.dart';
+import 'services/secure_auth_storage.dart';
+import 'services/product_link_controller.dart';
 import 'providers/auth_provider.dart';
 import 'providers/product_provider.dart';
 import 'providers/theme_provider.dart';
@@ -17,9 +19,15 @@ import 'theme/app_theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  final productLinks = ProductLinkController()..start();
   await Supabase.initialize(
     url: SupabaseConfig.url,
     publishableKey: SupabaseConfig.publishableKey,
+    authOptions: FlutterAuthClientOptions(
+      localStorage: SecureSessionStorage(),
+      pkceAsyncStorage: SecurePkceStorage(),
+      authFlowType: AuthFlowType.pkce,
+    ),
   );
   final preferences = await SharedPreferences.getInstance();
   final authProvider = AuthProvider();
@@ -87,6 +95,7 @@ Future<void> main() async {
     MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => ThemeProvider(preferences)),
+        ChangeNotifierProvider.value(value: productLinks),
         ChangeNotifierProvider.value(value: authProvider),
         ChangeNotifierProvider.value(value: productProvider),
         ChangeNotifierProvider.value(value: favoritesProvider),
@@ -117,6 +126,18 @@ class ElGatoApp extends StatelessWidget {
       themeMode: themeProvider.themeMode,
       themeAnimationDuration: const Duration(milliseconds: 250),
       themeAnimationCurve: Curves.easeInOut,
+      builder: (context, child) {
+        final theme = Theme.of(context);
+        final desktop = MediaQuery.sizeOf(context).width >= 1000;
+        return Theme(
+          data: desktop
+              ? theme.copyWith(
+                  textTheme: theme.textTheme.apply(fontSizeFactor: 1.10),
+                )
+              : theme,
+          child: child!,
+        );
+      },
       home: recovering ? const ResetPasswordScreen() : const MainScreen(),
     );
   }

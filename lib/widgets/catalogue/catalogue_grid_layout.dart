@@ -12,6 +12,12 @@ SliverGridDelegate catalogueGridLayout(double width) {
     crossAxisCount: columns,
     crossAxisSpacing: 12,
     mainAxisSpacing: 12,
-    mainAxisExtent: width >= 600 ? 370 : 350,
+    mainAxisExtent: width >= 1200
+        ? 480
+        : width >= 900
+        ? 440
+        : width >= 600
+        ? 370
+        : 350,
   );
 }

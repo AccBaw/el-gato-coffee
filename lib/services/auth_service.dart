@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class AuthService {
@@ -33,10 +34,21 @@ class AuthService {
     await _client.auth.signOut();
   }
 
+  String get _recoveryRedirect {
+    if (!kIsWeb) return 'com.example.elgatocoffee://auth/reset';
+    final base = Uri.base;
+    return Uri(
+      scheme: base.scheme,
+      host: base.host,
+      port: base.hasPort ? base.port : null,
+      path: base.path.isEmpty ? '/' : base.path,
+    ).toString();
+  }
+
   Future<void> resetPassword(String email) async {
     await _client.auth.resetPasswordForEmail(
       email.trim(),
-      redirectTo: 'http://localhost:8082',
+      redirectTo: _recoveryRedirect,
     );
   }
 

@@ -46,3 +46,14 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Local secrets and build packages
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+key.properties
+*.apk
+*.aab
+*.ipa

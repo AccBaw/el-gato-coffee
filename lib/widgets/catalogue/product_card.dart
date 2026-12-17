@@ -15,6 +15,7 @@ class ProductCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final desktop = MediaQuery.sizeOf(context).width >= 1000;
     final isDark = theme.brightness == Brightness.dark;
     final available = product.isMystery
         ? context.select<CartProvider, bool>(
@@ -90,14 +91,14 @@ class ProductCard extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               SizedBox(
-                height: 42,
+                height: desktop ? 56 : 42,
                 child: Text(
                   product.name,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.titleSmall?.copyWith(
                     fontWeight: FontWeight.w800,
-                    fontSize: 15,
+                    fontSize: desktop ? 20 : 15,
                     height: 1.3,
                   ),
                 ),
@@ -107,14 +108,14 @@ class ProductCard extends StatelessWidget {
                   if (product.isMystery)
                     Icon(
                       Icons.inventory_2_outlined,
-                      size: 24,
+                      size: desktop ? 30 : 24,
                       color: isDark ? AppColors.honey : AppColors.plum,
                     )
                   else
                     Image.asset(
                       product.roastIcon,
-                      width: 24,
-                      height: 24,
+                      width: desktop ? 30 : 24,
+                      height: desktop ? 30 : 24,
                       fit: BoxFit.contain,
                     ),
                   const SizedBox(width: 5),
@@ -126,6 +127,7 @@ class ProductCard extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.bodySmall?.copyWith(
+                        fontSize: desktop ? 16 : 12,
                         color: theme.colorScheme.onSurfaceVariant,
                       ),
                     ),
@@ -134,7 +136,7 @@ class ProductCard extends StatelessWidget {
               ),
               const SizedBox(height: 5),
               SizedBox(
-                height: 32,
+                height: desktop ? 44 : 32,
                 child: Text(
                   product.isMystery
                       ? '3 specialty coffees + surprises'
@@ -142,6 +144,7 @@ class ProductCard extends StatelessWidget {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.bodySmall?.copyWith(
+                    fontSize: desktop ? 16 : 12,
                     color: theme.colorScheme.onSurfaceVariant,
                     height: 1.3,
                   ),
@@ -156,13 +159,13 @@ class ProductCard extends StatelessWidget {
                       style: theme.textTheme.titleMedium?.copyWith(
                         color: theme.colorScheme.primary,
                         fontWeight: FontWeight.w900,
-                        fontSize: 17,
+                        fontSize: desktop ? 24 : 17,
                       ),
                     ),
                   ),
                   Container(
-                    width: 34,
-                    height: 34,
+                    width: desktop ? 44 : 34,
+                    height: desktop ? 44 : 34,
                     decoration: BoxDecoration(
                       color: isDark
                           ? AppColors.darkCard
@@ -171,7 +174,7 @@ class ProductCard extends StatelessWidget {
                     ),
                     child: Icon(
                       Icons.arrow_forward_rounded,
-                      size: 19,
+                      size: desktop ? 24 : 19,
                       color: theme.colorScheme.primary,
                     ),
                   ),

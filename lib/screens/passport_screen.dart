@@ -25,6 +25,11 @@ class PassportScreen extends StatelessWidget {
         title: const Text('Catventure Passport'),
         backgroundColor: PassportPalette.of(context).header,
         foregroundColor: PassportPalette.of(context).headerText,
+        titleTextStyle: TextStyle(
+          color: PassportPalette.of(context).headerText,
+          fontSize: 23,
+          fontWeight: FontWeight.w700,
+        ),
         actions: const [ThemeToggleButton()],
       ),
       body: SafeArea(
@@ -90,6 +95,11 @@ class _PassportCollection extends StatelessWidget {
         title: const Text('Stamp collection'),
         backgroundColor: palette.header,
         foregroundColor: palette.headerText,
+        titleTextStyle: TextStyle(
+          color: palette.headerText,
+          fontSize: 23,
+          fontWeight: FontWeight.w700,
+        ),
         actions: [
           IconButton(
             onPressed: refresh,
@@ -104,10 +114,12 @@ class _PassportCollection extends StatelessWidget {
           onRefresh: refresh,
           child: LayoutBuilder(
             builder: (context, constraints) {
-              final width = constraints.maxWidth > 1000
-                  ? 1000.0
+              final width = constraints.maxWidth > 1600
+                  ? 1600.0
                   : constraints.maxWidth;
-              final columns = width >= 850
+              final columns = width >= 1100
+                  ? 5
+                  : width >= 850
                   ? 4
                   : width >= 620
                   ? 3
@@ -184,7 +196,7 @@ class _PassportCollection extends StatelessWidget {
                       crossAxisSpacing: 12,
                       mainAxisSpacing: 12,
                       mainAxisExtent:
-                          265 +
+                          (width >= 1100 ? 300 : 265) +
                           (MediaQuery.textScalerOf(context).scale(14) - 14)
                                   .clamp(0, 100)
                                   .toDouble() *

@@ -65,6 +65,12 @@ class AppTheme {
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
+        toolbarHeight: 64,
+        titleTextStyle: TextStyle(
+          fontSize: 23,
+          fontWeight: FontWeight.w700,
+          color: textColor,
+        ),
       ),
 
       chipTheme: baseTheme.chipTheme.copyWith(
@@ -129,7 +135,7 @@ class AppTheme {
           final selected = states.contains(WidgetState.selected);
 
           return TextStyle(
-            fontSize: 12,
+            fontSize: 13,
             fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
             color: selected ? colorScheme.primary : mutedColor,
           );
@@ -138,7 +144,7 @@ class AppTheme {
           final selected = states.contains(WidgetState.selected);
 
           return IconThemeData(
-            size: 25,
+            size: 27,
             color: selected ? colorScheme.primary : mutedColor,
           );
         }),

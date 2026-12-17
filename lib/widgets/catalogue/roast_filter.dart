@@ -35,7 +35,7 @@ class RoastFilter extends StatelessWidget {
           children: [
             for (final roast in roasts)
               SizedBox(
-                width: width.clamp(60.0, 160.0).toDouble(),
+                width: width.clamp(60.0, double.infinity).toDouble(),
                 child: _buildFilter(context, roast, isDark),
               ),
           ],

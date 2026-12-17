@@ -1,0 +1,12 @@
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: assets/images/branding/app_icon_native.png
+  min_sdk_android: 24
+  remove_alpha_ios: true
+  background_color_ios: '#FFF9F2'
+  web:
+    generate: true
+    image_path: assets/images/branding/app_icon_native.png
+    background_color: '#FFF9F2'
+    theme_color: '#917FC1'

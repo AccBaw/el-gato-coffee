@@ -23,6 +23,11 @@ class StampDetailsScreen extends StatelessWidget {
         title: const Text('Passport stamp'),
         backgroundColor: palette.header,
         foregroundColor: palette.headerText,
+        titleTextStyle: TextStyle(
+          color: palette.headerText,
+          fontSize: 23,
+          fontWeight: FontWeight.w700,
+        ),
         actions: const [ThemeToggleButton()],
       ),
       backgroundColor: palette.background,
